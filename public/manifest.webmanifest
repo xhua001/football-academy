@@ -1,0 +1,16 @@
+{
+  "name": "绿茵青春物语",
+  "short_name": "绿茵青春",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#0f766e",
+  "background_color": "#eef8f4",
+  "icons": [
+    {
+      "src": "./assets/ui/trophy.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

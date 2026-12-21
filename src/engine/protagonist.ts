@@ -1,0 +1,103 @@
+import {defaultCoach} from '../data/coaches'
+import {difficulties} from '../data/difficulties'
+import {formations} from '../data/formations'
+import {makePlayer,mapStats,priorities} from '../data/players'
+import {traitStats} from '../data/traits'
+import {createHeroines} from './heroineEngine'
+import {newLeague} from './tournaments'
+import type {Difficulty,FormationId,GameState,Player,Position,Stats,Legacy} from './types'
+
+export function createProtagonist(name:string,position:Position):Player{
+ const player=makePlayer('captain',name.trim()||'队长',position,40,0)
+ const hidden=player.name==='华堂堂'
+ player.isProtagonist=true
+ player.isHiddenHuaTangtang=hidden
+ player.allPositionMastery=hidden
+ if(hidden){
+ player.quality='SSR'
+ player.stats={shooting:88,passing:86,speed:84,defense:82,stamina:85,gk:78}
+ player.academics=90
+ player.traits=['goal_machine','true_leader']
+ }
+ return player
+}
+export function effectiveStats(p:Player,position:Position):Stats{
+ const fit=p.allPositionMastery||p.position===position?1:position==='GK'||p.position==='GK'?.55:.8
+ const fatigue=1-Math.max(0,p.fatigue-50)*.006
+ return mapStats(k=>Math.round(p.stats[k]*fit*fatigue*(p.traits.some(t=>traitStats[t]===k)?1.05:1)))
+}
+export function available(p:Player){return p.suspendedWeeks===0&&p.injuryWeeks===0}
+export function validateLineup(s:GameState){
+ const errors:string[]=[],warnings:string[]=[]
+ const slots=formations[s.formation]?.slots
+ if(!slots||s.lineupIds.length!==11||s.benchIds.length>7)errors.push('请安排11名首发及至多7名替补')
+ const ids=[...s.lineupIds,...s.benchIds]
+ if(new Set(ids).size!==ids.length)errors.push('重复出场')
+ ids.forEach((id,i)=>{
+ const p=s.roster.find(p=>p.id===id)
+ if(!p||!available(p))errors.push(id+' 暂不可出场')
+ else if(slots?.[i]&&!p.allPositionMastery&&p.position!==slots[i].position)warnings.push(p.name+' 位置错配')
+ })
+ return {valid:!errors.length,errors,warnings}
+}
+const positions:Position[]=['GK','DF','MF','FW']
+function rating(p:Player,pos:Position){
+ const stats=effectiveStats(p,pos)
+ return priorities[pos].reduce((sum,key,i)=>sum+stats[key]*(3-i),0)
+}
+// Dynamic programming over the four position counts prevents assigning a
+// versatile star to a slot where a specialist would have been just as good.
+export function bestLineupIds(pool:Player[],formation:FormationId){
+ const slots=formations[formation].slots
+ const limits=positions.map(pos=>slots.filter(slot=>slot.position===pos).length)
+ type Plan={counts:number[],score:number,picks:[Position,string][]}
+ const plans=new Map<string,Plan>([['0000',{counts:[0,0,0,0],score:0,picks:[]}]])
+ for(const player of pool){
+ const scores=positions.map(pos=>rating(player,pos))
+ const previous=Array.from(plans.values())
+ for(const plan of previous)positions.forEach((pos,i)=>{
+ if(plan.counts[i]>=limits[i])return
+ const counts=plan.counts.slice()
+ counts[i]++
+ const key=counts.join('')
+ const score=plan.score+scores[i]
+ if(score>(plans.get(key)?.score??-1))plans.set(key,{counts,score,picks:[...plan.picks,[pos,player.id]]})
+ })
+ }
+ const best=plans.get(limits.join(''))??Array.from(plans.values()).sort((a,b)=>b.picks.length-a.picks.length||b.score-a.score)[0]
+ return positions.flatMap(pos=>best.picks.filter(([role])=>role===pos).map(([,id])=>id))
+}
+export function autoBestLineup(s:GameState){
+ const pool=s.roster.filter(available)
+ s.lineupIds=bestLineupIds(pool,s.formation)
+ s.benchIds=pool.filter(p=>!s.lineupIds.includes(p.id)).sort((a,b)=>rating(b,b.position)-rating(a,a.position)).slice(0,7).map(p=>p.id)
+ return {lineupIds:s.lineupIds,benchIds:s.benchIds}
+}
+export function createInitialGameState(difficulty:Difficulty,schoolName:string,protagonistName:string,protagonistPos:Position,legacy?:Legacy):GameState{
+ const config=difficulties[difficulty]
+ const captain=createProtagonist(protagonistName,protagonistPos)
+ if(legacy)captain.stats=mapStats(k=>Math.min(100,captain.stats[k]+Math.floor(legacy.gene[k]*.08)))
+ const names='陆晓风 王森 许嘉佑 郑策 周浩 林远 孙志豪 葛明 李明宇 付超 梁天 张鹏 方旭'.split(' ')
+ const roles=formations['4-4-2'].slots.map(s=>s.position)
+ roles.splice(roles.indexOf(protagonistPos),1)
+ roles.push('GK','MF','FW')
+ const roster=[captain,...roles.slice(0,config.rosterSize-1).map((pos,i)=>{
+ const normal=difficulty==='normal'
+ const quality=normal&&i===5?'SR':'R'
+ const base=normal?(i===5?46:35):difficulty==='hell'?25:i>=8?19:30
+ const p=makePlayer('team-'+i,names[i],pos,base,i+1,quality,i<2?3:i<5?2:1)
+ if(difficulty==='hell'){p.stats.stamina-=8;p.academics-=12}
+ return p
+ })]
+ const state:GameState={
+ scheduledPractices:[],
+ hiredCoachIds:[defaultCoach.id],activeCoachId:defaultCoach.id,
+ version:'1.0',schoolName:schoolName.trim()||'青禾中学',difficulty,year:1,week:1,actionPoints:3,trainingPoints:30,funds:config.funds+(legacy?.funds??0),reputation:0,
+ activeView:'galgame',selectedHeroineId:'lin_qingxia',formation:'4-4-2',lineupIds:[],benchIds:[],roster,
+ facilities:config.facilities.map((facilityId,i)=>({facilityId,id:'initial-'+i,x:2+i*3,y:3,level:1})),
+ sponsors:[],consumables:{},heroines:createHeroines(),leagueState:newLeague(1),cupBrackets:{city_cup:null,national_cup:null,world_cup:null},
+ pendingMatch:null,pendingRecruit:null,clearedRivalIds:[],unlockedEndings:legacy?.unlockedEndings.slice()??[],unlockedCGs:legacy?.unlockedCGs.slice()??[],trophies:[],leaguePodium:false,graduationChoice:null,
+ completed:false,playedThisWeek:false,badges:legacy?.badges.slice()??[],graduationScore:0,legacy:null,endings:null}
+ autoBestLineup(state)
+ return state
+}

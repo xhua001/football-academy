@@ -1,0 +1,191 @@
+{
+  "turf": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 3,
+    "footprintH": 2,
+    "scale": 1
+  },
+  "cage": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 2,
+    "footprintH": 2,
+    "scale": 1
+  },
+  "wall": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "sand": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "board": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "indoor": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 3,
+    "footprintH": 2,
+    "scale": 1
+  },
+  "gym": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 2,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "track": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 3,
+    "footprintH": 2,
+    "scale": 1
+  },
+  "ice": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "massage": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "ladder": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "oxygen": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "canteen": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "kiosk": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "soup": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "bench": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "radio": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "display": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "study": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 2,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "tutor": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "video": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "scout": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "bus": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 2,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "tent": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "locker": {
+    "anchorX": 120,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  },
+  "dirt": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 3,
+    "footprintH": 2,
+    "scale": 1
+  },
+  "storage": {
+    "anchorX": 128,
+    "anchorY": 232,
+    "footprintW": 1,
+    "footprintH": 1,
+    "scale": 1
+  }
+}

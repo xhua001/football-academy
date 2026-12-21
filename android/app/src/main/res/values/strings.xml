@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">绿茵青春物语</string>
+    <string name="title_activity_main">绿茵青春物语</string>
+    <string name="package_name">com.footballacademy.youth</string>
+    <string name="custom_url_scheme">com.footballacademy.youth</string>
+</resources>

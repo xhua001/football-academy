@@ -1,0 +1,267 @@
+import {useEffect,useRef,useState} from 'react'
+import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Users,Zap} from 'lucide-react'
+import {calendar} from './data/calendar'
+import {heroines} from './data/heroines'
+import {playSfx,startBgm,stopBgm,toggleMute} from './engine/audioEngine'
+import {interactWithHeroine,selectHeroineEvent} from './engine/heroineEngine'
+import {createMatch,settleMatchResult,type MatchState} from './engine/matchEngine'
+import {listSaveSlots,loadNgPlusMeta} from './engine/saveManager'
+import {advanceWeekWithSummary,hasBlockingPendingMatch,type WeeklySummary} from './engine/seasonEngine'
+import type {GameState,HeroineId,Legacy} from './engine/types'
+import {TitleScreen} from './components/TitleScreen'
+import {GalgameHubView,HealthCapsules} from './components/GalgameHubView'
+import {CampusView} from './components/CampusView'
+import {VisualNovelModal,type Story} from './components/VisualNovelModal'
+import {PitchLineupBoard} from './components/PitchLineupBoard'
+import {RosterModal} from './components/RosterModal'
+import {TrainingModal} from './components/TrainingModal'
+import {ManagementModal} from './components/ManagementModal'
+import {ScheduleModal} from './components/ScheduleModal'
+import {HeroinesModal} from './components/HeroinesModal'
+import {MatchBridge,type Live} from './components/MatchBridge'
+import {PostMatchRecruitModal} from './components/PostMatchRecruitModal'
+import {GalleryModal} from './components/GalleryModal'
+import {SaveLoadModal,autosave,readAuto,readLegacy,saveProgress} from './components/SaveLoadModal'
+import {GraduationModal} from './components/GraduationModal'
+import {cash,difficultyNames,gradeNames,Modal,playerName,rivalName,Sound,type Commit} from './components/ui'
+
+type Panel='save'|'gallery'|'lineup'|'roster'|'train'|'manage'|'schedule'|'bonds'|'report'|'gift'|'restart'
+const dock=[
+  ['train','训练中心',Dumbbell],['manage','部室经营',Briefcase],['schedule','赛程',CalendarDays],['lineup','布阵',Users],
+  ['roster','球员',Shirt],['bonds','羁绊',Heart]
+] as const
+
+function delta(n:number,money=false){
+  const value=Number(n.toFixed(1))
+  return (value<0?'−':'+')+(money?cash(Math.abs(value)):Math.abs(value))
+}
+
+function WeekReceipt({report:r,expand,dismiss}:{report:WeeklySummary;expand:()=>void;dismiss:()=>void}){
+  const [compact,setCompact]=useState(false)
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>setCompact(true),4200)
+    return ()=>window.clearTimeout(timer)
+  },[])
+  return <aside className="glass week-receipt" aria-live="polite">
+    <button onClick={expand}>上周结算 · {compact?'查看账单':'展开明细'}</button>
+    <button aria-label="关闭上周结算" onClick={dismiss}>×</button>
+    {!compact&&<div>资金 <b className={r.netFunds<0?'red':''}>{delta(r.netFunds,true)}</b> · 训练点 +{r.trainingPointsGained} · 疲劳 {delta(r.avgFatigueDelta)}
+      {r.pendingMatch&&<small>本周待赛 · {rivalName(r.pendingMatch.rivalId)}</small>}
+    </div>}
+  </aside>
+}
+
+function WeeklyReport({game:g,report:r,close,inspect,jump}:{
+  game:GameState;report:WeeklySummary;close:()=>void;inspect:(id?:string)=>void;jump:(panel:Panel)=>void
+}){
+  const suspended=g.roster.filter(p=>p.suspendedWeeks)
+  const rows=[
+    ['基础补贴',r.baseSubsidy],['设施周收入',r.facilityIncome],['月度补贴',r.monthlySubsidy],
+    ['赞助到账',r.sponsorIncome],['考试奖励',r.examReward],['设施维护实付',r.upkeepShortfall-r.upkeep],
+    ['主教练月薪实付',r.salaryShortfall-r.coachSalary],['本周约赛费',-r.practiceFee]
+  ] as const
+  return <Modal title="周报与校园账单" close={close} tools={<small>{gradeNames[r.year]} · 第 {r.week} 周结算{r.monthEnd&&' / 月结'}</small>}>
+    <div className="cards weekly-report">
+      <article className="card"><h3>收支账单</h3>
+        {rows.map(([label,value])=><div className="bill-row" key={label}>{label}<b className={value<0?'red':''}>{delta(value,true)}</b></div>)}
+        <div className="bill-row notice">资金净变化 <b className={r.netFunds<0?'red':''}>{delta(r.netFunds,true)}</b></div>
+        {r.salaryShortfall>0&&<small className="red">月薪缺口 {cash(r.salaryShortfall)} · 应付 {cash(r.coachSalary)}</small>}
+        {r.upkeepShortfall>0&&<small className="red">维护费缺口 {cash(r.upkeepShortfall)}</small>}
+      </article>
+      <article className="card"><h3>球队状态</h3>
+        <b>训练点 +{r.trainingPointsGained} · 人气 {delta(r.reputationDelta)}</b>
+        <span>平均疲劳 {delta(r.avgFatigueDelta)} · 平均学业 {delta(r.avgAcademicsDelta)}</span>
+        {!g.completed&&<HealthCapsules game={g} inspect={inspect}/>}
+        {r.examTriggered&&(suspended.length?<b className="red">补课并禁赛一周 · {suspended.map(playerName).join('、')}</b>:<b>全队通过考试</b>)}
+        {!g.completed&&<button className="soft" onClick={()=>jump('manage')}>前往部室经营</button>}
+      </article>
+      <article className="card"><h3>本周大事与预警</h3>
+        <b>{gradeNames[r.currentYear]} · 第 {r.currentWeek} 周</b>
+        <span>{calendar[r.currentWeek-1].events.join(' · ')||'日常训练'}</span>
+        {r.year!==r.currentYear&&<span>新生入队 {r.newFreshmenCount} 人 · 现有 {g.roster.length} 人</span>}
+        {r.practiceCancellation&&<b className="red">{r.practiceCancellation}</b>}
+        {r.nextMilestone&&<small>{r.nextMilestone.weeksAway} 周后 · {r.nextMilestone.label}</small>}
+        {!g.completed&&<div className="row wrap">
+          {g.year===3&&g.week===51&&<button onClick={()=>jump('bonds')}>赠送纪念球</button>}
+          {g.pendingMatch?<button className="gold" onClick={()=>jump('lineup')}>对阵 {rivalName(g.pendingMatch.rivalId)} · 去布阵</button>:
+            <button onClick={()=>jump('schedule')}>查看赛程</button>}
+        </div>}
+      </article>
+    </div>
+    <div className="row"><button className="primary" onClick={close}>{g.completed?'参加毕业典礼':'开始本周'}</button></div>
+  </Modal>
+}
+
+export default function App(){
+  const [game,setGame]=useState<GameState>()
+  const [panel,setPanel]=useState<Panel>()
+  const [trainingPlayer,setTrainingPlayer]=useState<string>()
+  const [story,setStory]=useState<Story>()
+  const [live,setLive]=useState<Live>()
+  const [legacy,setLegacy]=useState<Legacy|undefined>(readLegacy)
+  const [inherit,setInherit]=useState(false)
+  const [muted,setMuted]=useState(false)
+  const [report,setReport]=useState<WeeklySummary>()
+  const [focusPlayer,setFocusPlayer]=useState<string>()
+  function inspect(id?:string){
+    setFocusPlayer(id)
+    setPanel('roster')
+  }
+  const [toast,setToast]=useState('')
+  const [session,setSession]=useState(0)
+  const [pendingNew,setPendingNew]=useState<GameState>()
+  const toastTimer=useRef<number>()
+  const scene=!game?'title':live?'match':game.completed?'graduation':'hub'
+  const track=live?'match':story||scene!=='hub'?'galgame':game!.activeView
+  const sound={muted,toggle:()=>setMuted(toggleMute())}
+  const close=()=>setPanel(undefined)
+  const lineup=()=>setPanel('lineup')
+  const save=()=>setPanel('save')
+  const gallery=()=>setPanel('gallery')
+  const audioStarted=useRef(false)
+  useEffect(()=>{
+    if(audioStarted.current)startBgm(track)
+    return ()=>stopBgm()
+  },[track])
+  useEffect(()=>()=>window.clearTimeout(toastTimer.current),[])
+
+  function notify(message:string){
+    setToast(message)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current=window.setTimeout(()=>setToast(''),3200)
+  }
+
+  function persist(g:GameState){
+    try{autosave(g);saveProgress(g)}
+    catch{notify('本地存储失败，请检查空间或存储权限。')}
+  }
+
+  // Never run a mutating engine action in a React updater or a rendering effect.
+  const commit:Commit=(action,message)=>{
+    if(!game)return
+    const draft=structuredClone(game)
+    try{action(draft)}
+    catch(e){notify(e instanceof Error?e.message:'操作失败');return}
+    setGame(draft)
+    if(message)notify(message)
+    persist(draft)
+    return draft
+  }
+  function begin(g:GameState,fromSave=false){
+    close();setLive(undefined);setStory(undefined);setPendingNew(undefined);setReport(undefined);setFocusPlayer(undefined);setTrainingPlayer(undefined)
+    setSession(n=>n+1);setGame(g);setToast('')
+    if(!fromSave)persist(g)
+  }
+  function title(plus=false){
+    const earned=game?.legacy??legacy
+    const meta=loadNgPlusMeta()
+    setLegacy(earned&&{...earned,
+      unlockedCGs:[...new Set([...earned.unlockedCGs,...meta.unlockedCGs])],
+      unlockedEndings:[...new Set([...earned.unlockedEndings,...meta.unlockedEndings])]})
+    setInherit(plus)
+    close();setStory(undefined);setGame(undefined);setLive(undefined)
+  }
+  function invite(id:HeroineId){
+    if(!game?.actionPoints){notify('本周行动点已用完');return}
+    const event=selectHeroineEvent(game,id)
+    if(event)setStory({event,replay:false})
+    else if(commit(s=>interactWithHeroine(s,id),heroines[id].name+' · 已完成日常邀约'))playSfx('bond')
+  }
+  function nextWeek(confirmed=false){
+    if(!game||game.pendingRecruit)return
+    if(hasBlockingPendingMatch(game)){
+      lineup();notify('本周还有比赛，请先完成赛前布阵。');return
+    }
+    if(!confirmed&&game.year===3&&game.week===51){setPanel('gift');return}
+    let summary:WeeklySummary|undefined
+    const next=commit(s=>{summary=advanceWeekWithSummary(s)})
+    if(!next||!summary)return
+    const bill:WeeklySummary=summary
+    setReport(bill)
+    if(next.completed)playSfx('cheer')
+    const node=calendar[next.week-1].events.some(e=>!calendar[next.week-2]?.events.includes(e))
+    if(bill.monthEnd||bill.examTriggered||bill.year!==next.year||node||bill.practiceCancellation||bill.upkeepShortfall){
+      setPanel('report')
+    }else close()
+  }
+  function kickoff(){
+    if(!game?.pendingMatch)return
+    try{
+      const enableHalftime=game.pendingMatch.tier!=='practice'
+      const match=createMatch(game,Math.random,enableHalftime)
+      setLive({match,opponent:rivalName(game.pendingMatch.rivalId),reputationBefore:game.reputation})
+      close()
+    }catch{notify('请先检查首发和替补是否可出场。')}
+  }
+  function updateMatch(match:MatchState){
+    if(!live||live.rewards)return
+    if(!match.finished){setLive({...live,match});return}
+    const result:Live={...live,match}
+    if(commit(s=>{result.rewards=settleMatchResult(s,match)}))setLive(result)
+  }
+
+  const hub=game&&scene==='hub'
+  const campus=game?.activeView==='campus'
+  const play=game&&{game,commit,close}
+  return <main onClickCapture={e=>{
+    if(!audioStarted.current){audioStarted.current=true;startBgm(track)}
+    if((e.target as Element).closest('button'))playSfx('click')
+  }}>
+    {!game&&<TitleScreen {...sound} inherit={inherit} legacy={legacy} gallery={gallery} load={save}
+      start={g=>{
+        if(readAuto()){setPendingNew(g);setPanel('restart')}
+        else begin(g)
+      }}/>}
+    {game&&hub&&<div className="hub" key={session}>
+      <header className="hud glass">
+        <div className="school"><b>{game.schoolName}</b><small>{difficultyNames[game.difficulty]} · {gradeNames[game.year]} 第 {game.week} 周</small></div>
+        <span><Coins/>{cash(game.funds)}</span>
+        <span><Dumbbell/>{game.trainingPoints}<small>训练点</small></span>
+        <span><Star/>{game.reputation}<small>人气</small></span>
+        <span><Zap/>{game.actionPoints} AP</span>
+        <Sound {...sound}/><button className="icon" onClick={gallery} aria-label="回忆相册"><Images/></button>
+        <button className="icon" onClick={save} aria-label="存档与读取"><Save/></button>
+      </header>
+      {campus?<CampusView game={game} commit={commit} inspect={inspect}/>:<GalgameHubView game={game} commit={commit} inspect={inspect}
+        invite={()=>invite(game.selectedHeroineId)} lineup={lineup} schedule={()=>setPanel('schedule')}/>}
+      {report&&!panel&&!story&&!game.pendingRecruit&&<WeekReceipt key={report.year+'-'+report.week} report={report}
+        expand={()=>setPanel('report')} dismiss={()=>setReport(undefined)}/>}
+      <nav className="dock glass">
+        <button className="switch" onClick={()=>commit(s=>{s.activeView=campus?'galgame':'campus'})}>
+          {campus?<MessagesSquare/>:<Map/>}{campus?'看板':'校园建设'}
+        </button>
+        {dock.map(([id,label,Icon])=><button key={id} onClick={()=>id==='roster'?inspect():setPanel(id)}><Icon/>{label}</button>)}
+        <button className={game.pendingMatch?'gold':'primary'} onClick={()=>nextWeek()}>
+          {game.pendingMatch?<Flag/>:<ChevronsRight/>}{game.pendingMatch?'待赛 · 布阵':game.year===3&&game.week===52?'毕业典礼':'推进下一周'}
+        </button>
+      </nav>
+    </div>}
+    {game&&live&&<MatchBridge game={game} commit={commit}
+      live={live} sound={sound} update={updateMatch} leave={()=>setLive(undefined)}/>}
+    {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}/>}
+    {panel==='save'&&<SaveLoadModal game={game} close={close} title={()=>title()} load={g=>begin(g,true)}/>}
+    {panel==='gallery'&&<GalleryModal close={close} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
+      ...[readAuto(),...listSaveSlots()].flatMap(s=>s?.unlockedCGs??[])]}/>}
+    {panel==='restart'&&pendingNew&&<Modal title="开始新生涯" close={close}>
+      <p>新生涯会替换现有自动存档，四个手动存档保持不变。</p>
+      <div className="row"><button onClick={close}>取消</button><button className="primary" onClick={()=>begin(pendingNew)}>确认开始</button></div>
+    </Modal>}
+    {play&&game&&hub&&(game.pendingRecruit?<PostMatchRecruitModal {...play}/>:story?
+      <VisualNovelModal {...play} {...story} close={()=>setStory(undefined)}/>:<>
+      {panel==='lineup'&&<PitchLineupBoard {...play} kickoff={kickoff}/>}
+      {panel==='roster'&&<RosterModal {...play} initialPlayerId={focusPlayer}/>}
+      {panel==='train'&&<TrainingModal {...play} openRoster={setTrainingPlayer}/>}
+      {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} close={()=>setTrainingPlayer(undefined)}/>}
+      {panel==='manage'&&<ManagementModal {...play} openRoster={()=>inspect()}/>}
+      {panel==='schedule'&&<ScheduleModal {...play} lineup={lineup}/>}
+      {panel==='bonds'&&<HeroinesModal {...play} story={setStory} invite={invite}/>}
+      {panel==='gift'&&<Modal title="毕业纪念球" close={close}>
+        <p>{game.graduationChoice?'已送给'+heroines[game.graduationChoice].name:'还没有送出纪念球。'}本周结束后无法更改。</p>
+        <div className="row"><button onClick={()=>setPanel('bonds')}>查看羁绊</button><button className="primary" onClick={()=>nextWeek(true)}>进入毕业周</button></div>
+      </Modal>}
+    </>)}
+    {panel==='report'&&game&&report&&<WeeklyReport game={game} report={report} inspect={inspect} jump={setPanel}
+      close={()=>{setReport(undefined);close()}}/>}
+    {toast&&<div className="toast" role="status">{toast}</div>}
+  </main>
+}

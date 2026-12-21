@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<defs>
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff8bb"/><stop offset=".52" stop-color="#ffce50"/>
+    <stop offset="1" stop-color="#f2ac37"/>
+  </linearGradient>
+  <linearGradient id="jade" x2=".3" y2="1">
+    <stop stop-color="#35dfad"/><stop offset="1" stop-color="#2466b3"/>
+  </linearGradient>
+</defs>
+<g stroke-linejoin="round">
+  <path fill="url(#jade)" stroke="#064861" stroke-width="5" d="M100 12Q134 30 179 26L172 111Q166 158 100 190Q34 158 28 111L21 26Q66 30 100 12Z"/>
+  <path fill="none" stroke="url(#gold)" stroke-width="5" d="M100 21Q134 38 170 35L163 110Q158 151 100 179Q42 151 37 110L30 35Q66 38 100 21Z"/>
+<path transform="translate(86.0 54)" fill="url(#gold)" d="M0 -12L4 -4L12 0L4 4L0 12L-4 4L-12 0L-4 -4Z"/><path transform="translate(114.0 54)" fill="url(#gold)" d="M0 -12L4 -4L12 0L4 4L0 12L-4 4L-12 0L-4 -4Z"/><path fill="url(#gold)" d="M5 74H195L178 100L191 129H9L22 100Z"/><path fill="#073e52" d="M14 79H186L171 100L182 124H18L29 100Z"/><path transform="translate(80.5 101) skewX(-9)" stroke="#fff4ce" stroke-width="7" fill="none" d="M12 -13Q-9 -22 -12 -10Q-14 -3 2 0Q18 4 11 13Q5 20 -13 14"/><path transform="translate(119.5 101) skewX(-9)" stroke="#fff4ce" stroke-width="7" fill="none" d="M-13 17V-16H3Q16 -16 13 -6Q12 3 2 3H-11M3 3L14 17"/>
+</g></svg>

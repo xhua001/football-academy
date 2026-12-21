@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<defs>
+  <linearGradient id="gold" x2="0" y2="1">
+    <stop stop-color="#fff8bb"/><stop offset=".52" stop-color="#ffce50"/>
+    <stop offset="1" stop-color="#f2ac37"/>
+  </linearGradient>
+  <linearGradient id="jade" x2=".3" y2="1">
+    <stop stop-color="#35dfad"/><stop offset="1" stop-color="#047761"/>
+  </linearGradient>
+</defs>
+<g stroke-linejoin="round">
+  <path fill="url(#jade)" stroke="#064861" stroke-width="5" d="M100 12Q134 30 179 26L172 111Q166 158 100 190Q34 158 28 111L21 26Q66 30 100 12Z"/>
+  <path fill="none" stroke="url(#gold)" stroke-width="5" d="M100 21Q134 38 170 35L163 110Q158 151 100 179Q42 151 37 110L30 35Q66 38 100 21Z"/>
+
+  <path d="M75 61H47Q48 105 87 105M125 61H153Q152 105 113 105" fill="none" stroke="url(#gold)" stroke-width="8"/>
+  <path fill="url(#gold)" d="M64 49H136Q134 105 106 115V133L126 139V149H74V139L94 133V115Q66 105 64 49Z"/>
+  <path fill="#fffdeb" d="M100 57L106 73H122L109 83L114 98L100 89L86 98L91 83L78 73H94Z"/>
+</g></svg>
