@@ -12,7 +12,7 @@ export function PostMatchRecruitModal({game:g,commit}:Omit<PlayProps,'close'>){
   const player=offer.candidates.find(p=>p.id===pick)
   return <Modal title="赛后招募 · 三选一" tools={<b>{g.roster.length} / 28</b>}>
     <div className="stack">
-      <p>从{rivalName(offer.rivalId)}选一名球员免费入队。{full&&'名额已满，请同时选择一名离队球员。'}</p>
+      <p>从{rivalName(offer.rivalId)}选一名球员免费入队。{full&&'名额已满，请同时选择一名离队球员。其装备和技能将退回背包。'}</p>
       <div className="cards three">{offer.candidates.map(p=><button className="card candidate" key={p.id} aria-pressed={p===player} onClick={()=>{setSkip(false);setPick(p.id)}}>
         <Portrait p={p}/><h3><Quality p={p}/>{playerName(p)}</h3><b>{gradeNames[p.grade]} · {p.position} · OVR {rating(p)}</b>
         <div className="stats">{statKeys.map(k=><span key={k}>{labels[k]} {p.stats[k]}</span>)}</div>

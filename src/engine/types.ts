@@ -20,6 +20,9 @@ export interface Bracket {rounds:string[][]; champion:string|null}
 export type CupBracketState=Record<CupTier,Bracket|null>
 export interface Legacy {funds:number;gene:Stats;unlockedCGs:string[];badges:string[];unlockedEndings:string[]}
 export interface GameState {
+ leagueBook?:import('./league').LeagueBook
+ inventory:Record<string,number>
+ expedition:{cleared:number;runs:number}
  scheduledPractices:Array<{year:Grade;week:number;rivalId:string}>
  hiredCoachIds:string[];activeCoachId:string;nationalSemifinal?:boolean
  version:string;difficulty:Difficulty;schoolName:string;year:Grade;week:number;actionPoints:number;funds:number;trainingPoints:number;reputation:number

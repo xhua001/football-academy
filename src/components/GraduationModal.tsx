@@ -2,6 +2,7 @@ import {assetManifest,assetSources} from '../data/assetManifest'
 import type {GameState} from '../engine/types'
 import {ArtImage} from '../renderer/ArtImage'
 import {cash,tiers} from './ui'
+import {LeagueAwards} from './leagueBoard'
 
 type Props={game:GameState;next:()=>void;gallery:()=>void;save:()=>void;title:()=>void}
 export function GraduationModal({game:g,next,gallery,save,title}:Props){
@@ -16,6 +17,7 @@ export function GraduationModal({game:g,next,gallery,save,title}:Props){
       <p>总评 {g.graduationScore} · 击败 {g.clearedRivalIds.length} 支球队<br/>{g.trophies.map(t=>tiers[t]).join(' · ')}</p>
       {g.legacy&&<button className="gold big" onClick={next}>继承 {cash(g.legacy.funds)} 与传奇基因 · 新周目</button>}
       <div className="row wrap"><button onClick={gallery}>回忆相册</button><button onClick={save}>保存毕业档</button><button onClick={title}>返回标题</button></div>
+      {[1,2,3].map(year=><LeagueAwards key={year} game={g} year={year}/>)}
     </article>
   </section>
 }

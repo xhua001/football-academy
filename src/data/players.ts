@@ -8,6 +8,7 @@ export const priorities:Record<Position,Stat[]> = {
  GK:['gk','defense','speed'], DF:['defense','stamina','speed'], MF:['passing','stamina','defense'], FW:['shooting','speed','passing']
 }
 export interface Player {
+ loadout?:string[]
  id:string; name:string; isProtagonist?:boolean; isHiddenHuaTangtang?:boolean; allPositionMastery?:boolean
  position:Position; quality:Quality; grade:Grade; level:number; exp:number; growthPoints:number
  stats:Stats; academics:number; suspendedWeeks:number; injuryWeeks:number; fatigue:number; morale:number; traits:string[]; portraitId:string

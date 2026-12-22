@@ -5,6 +5,7 @@ import {bookPracticeForWeek,cancelBookedPractice,officialWeek,practiceFee} from 
 import {homeId} from '../engine/tournaments'
 import type {CupTier,GameState,Grade} from '../engine/types'
 import {cash,gradeNames,Modal,rivalName,Tabs,tiers,type PlayProps} from './ui'
+import {LeagueBoard} from './leagueBoard'
 
 const tabs={...tiers,practice:'日历式约赛'}
 const opponents=rivals.filter(r=>r.tier==='practice')
@@ -135,14 +136,7 @@ export function ScheduleModal({game:g,commit,close,lineup}:PlayProps & {lineup:(
   return <Modal title="赛程中心" close={close} tools={<small>第 {g.week} 周 · {g.actionPoints} AP</small>}>
     {m&&<button className="gold" onClick={lineup}>{tiers[m.tier]} · 对阵 {rivalName(m.rivalId)} · 前往布阵</button>}
     <Tabs tabs={tabs} value={tab} change={setTab}/>
-    {tab==='practice'?<PracticeCalendar game={g} commit={commit} lineup={lineup}/>:tab==='school_league'?<>
-      <p>六校单循环 · 前两名晋级城市赛</p>
-      <table><thead><tr>{['排名','学校','已赛','进球','失球','净胜','积分'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-        <tbody>{g.leagueState.standings.map((s,i)=><tr className={s.id===homeId?'mine':''} key={s.id}>
-          <td>{i+1}</td><td>{s.id===homeId?g.schoolName:rivalName(s.id)}</td><td>{s.played}</td><td>{s.goalsFor}</td><td>{s.goalsAgainst}</td><td>{s.goalsFor-s.goalsAgainst}</td><td>{s.points}</td>
-        </tr>)}</tbody>
-      </table>
-      <div className="row wrap">{g.leagueState.fixtures.map((round,i)=><span key={i} className="badge">第 {roundWeeks.school_league[i]} 周 · {rivalName(round[0][1])}</span>)}</div>
-    </>:<Bracket tier={tab} game={g}/>}
+    {tab==='practice'?<PracticeCalendar game={g} commit={commit} lineup={lineup}/>:
+      tab==='school_league'?<LeagueBoard game={g}/>:<Bracket tier={tab} game={g}/>}
   </Modal>
 }

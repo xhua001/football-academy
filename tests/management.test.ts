@@ -72,7 +72,7 @@ describe('campus footprints', () => {
     expect(() => upgradeFacility(s, pitch.id)).toThrow()
     demolishFacility(s, pitch.id)
     expect(s.facilities).toHaveLength(0)
-    expect(s.actionPoints).toBe(3)
+    expect(s.actionPoints).toBe(10)
   })
 
   it('does not join disconnected copies or preview an impossible bridge', () => {
@@ -359,7 +359,7 @@ describe('player development', () => {
     buyConsumable(s, 'fire')
     expect(() => useConsumable(s, 'fire', p.id)).toThrow()
     expect(p.traits).toEqual(['playmaker', 'safe_hands'])
-    expect(s.actionPoints).toBe(3)
+    expect(s.actionPoints).toBe(10)
     expect(rollDrop('world_cup', () => .99999)).toBe('feast_ssr')
     expect(rollDrop('practice', () => .99999)).not.toContain('feast')
   })
@@ -382,7 +382,7 @@ describe('player development', () => {
     const result = train(s, 'passing', undefined, () => .9)
     expect(result.exp).toBe(Math.round(20 * 1.05 * 1.3))
     expect(result.trainedIds).not.toContain(p.id)
-    expect(s.actionPoints).toBe(0)
+    expect(s.actionPoints).toBe(7)
     expect(s.trainingPoints).toBe(19)
   })
 })

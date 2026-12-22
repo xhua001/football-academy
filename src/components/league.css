@@ -1,0 +1,29 @@
+.league-awards {
+  margin:.7em 0; padding:.75em; border-radius:12px;
+  background:linear-gradient(115deg,#143652,#126b77); color:white;
+  overflow-wrap:anywhere; text-align:left;
+}
+.league-awards>strong {display:block; color:#fff2b8}
+.league-awards>small {display:block; color:#e0faff; margin-top:.35em}
+.league-awards>div {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14em),1fr)); gap:.55em; margin-top:.65em}
+.graduation .league-awards {width:100%; flex:none}
+.league-awards>div>div {
+  display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.2em .45em;
+  background:#ffffffed; padding:.5em .65em; color:#113c55; border-radius:8px;
+}
+.league-awards>div>.ours {background:#d5fff0}
+.league-awards b {display:flex; align-items:center; gap:.25em; color:#975800}
+.league-awards>div strong,.league-awards span {text-align:right}
+.league-awards>div small {color:#32596b}
+.league-awards span {font-size:.86em; color:#00664f; font-weight:700}
+.league-board details {margin:0 0 .8em; line-height:1.5}
+.league-board summary {cursor:pointer; font-weight:700; color:#12678e; padding:.45em 0}
+.league-table {overflow:auto}
+.league-table th {white-space:nowrap}
+.league-table td {overflow-wrap:anywhere; max-width:12em}
+.league-table td:last-child {font-weight:800; color:#006a58}
+.league-table tr:nth-child(-n+2) td:first-child {box-shadow:inset 4px 0 #10b196}
+@media(max-width:550px) {
+  .league-table th,.league-table td {padding:.65em .25em; font-size:.91em}
+  .league-board .tabs button {padding-inline:.5em}
+}

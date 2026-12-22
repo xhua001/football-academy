@@ -4,9 +4,10 @@ import {passiveBonuses} from './heroineEngine'
 import {adjustSatisfaction} from './managementEngine'
 import {gainExp,rollDrop} from './progressionEngine'
 import {resolveFixture} from './tournaments'
+import type {MatchState} from './matchEngine'
 import type {GameState,Rng} from './types'
 
-export interface MatchResult {
+export interface MatchResult extends Partial<Pick<MatchState,'events'|'stats'|'keeperMinutes'|'savesByPlayer'>> {
  matchId:string;homeGoals:number;awayGoals:number;finished?:boolean
  minutes?:Record<string,number>;fatigue?:Record<string,number>
 }
@@ -30,13 +31,13 @@ export function settleMatchResult(s:GameState,result:MatchResult,rng:Rng=Math.ra
  if(won){
  if(!s.clearedRivalIds.includes(match.rivalId))s.clearedRivalIds.push(match.rivalId)
  if(tier!=='practice'){
- const candidates=pickRecruitCandidates(generateRivalSquad(match.rivalId),s.roster.map(p=>p.id))
+ const candidates=pickRecruitCandidates(generateRivalSquad(match.rivalId,s.roster),s.roster.map(p=>p.id))
  if(candidates.length)s.pendingRecruit={tier,rivalId:match.rivalId,candidates}
  s.reputation+=Math.round(5*factor*(1+passiveBonuses(s).reputation+getCampusBonuses(s).reputation))
  if(factor>=4)for(const c of s.sponsors)adjustSatisfaction(s,c.sponsorId,1)
  }
  }
- resolveFixture(s,match,x,y,rng)
+ resolveFixture(s,match,x,y,rng,result)
  s.funds+=funds;s.trainingPoints+=points
  if(item)s.consumables[item]=(s.consumables[item]??0)+1
  const playerGrowth:MatchPlayerGrowth[]=[]

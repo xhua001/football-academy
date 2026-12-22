@@ -35,15 +35,15 @@ describe('校园羁绊', () => {
     const event = selectHeroineEvent(s, lin)!;
     expect(event.trigger).toBe(1);
     expect(() => resolveHeroineChoice(s, lin, event.id, 2)).toThrow();
-    expect(s.actionPoints).toBe(3);
+    expect(s.actionPoints).toBe(10);
     expect(resolveHeroineChoice(s, lin, event.id, 1)).toBe(event.choices[1].reply);
     expect(s.heroines[lin].affection).toBe(event.choices[1].gain);
     expect(() => resolveHeroineChoice(s, lin, event.id, 0)).toThrow();
-    expect(s.actionPoints).toBe(2);
-    interactWithHeroine(s, lin);
-    interactWithHeroine(s, lin);
+    expect(s.actionPoints).toBe(9);
+    for (let i=0;i<9;i++) interactWithHeroine(s, lin);
+    expect(s.actionPoints).toBe(0);
     expect(() => interactWithHeroine(s, lin)).toThrow();
-    expect(s.heroines[lin].affection).toBe(event.choices[1].gain + 12);
+    expect(s.heroines[lin].affection).toBe(event.choices[1].gain + 54);
   });
 
   it('can reach each of 45 distinct scenes including time-limited interruptions', () => {

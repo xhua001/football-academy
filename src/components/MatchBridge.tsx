@@ -12,6 +12,7 @@ import { matchCanvas, opposingForward } from '../renderer/matchCanvas'
 import { CheerCutIn, GoalCutIn, HalftimeDesk, LeaderBanner, MatchBackdrop, MatchComparison, MentalityButtons,
   PlayerArt, PreMatchBriefing, ResultBanner, Substitutions, TacticalMoment, coachFor, possession } from './MatchOverlays'
 import { cash, itemEffect, Modal, percent, playerName, Sound, type Commit, tiers, type SoundProps } from './ui'
+import { LeagueAwards } from './leagueBoard'
 
 export type Live = {match: MatchState; opponent: string; reputationBefore: number; rewards?: ReturnType<typeof settleMatchResult>}
 type Props = {game: GameState; commit: Commit; live: Live; update: (m: MatchState) => void; leave: () => void; sound: SoundProps}
@@ -86,6 +87,8 @@ function Summary({live:{match:m,rewards,opponent,reputationBefore},game,commit,l
       <section className="tv-card">
         <div className="result-score"><strong>{game.schoolName}</strong><b>{m.homeGoals} ∶ {m.awayGoals}</b><strong>{opponent}</strong></div>
         <h3>{tournamentResult(game,m)}</h3>
+        {m.tier==='school_league' && (game.leagueState.rank!==null
+          ? <LeagueAwards game={game}/> : <small>赛程中心 → 学校联赛 · 查看进球排名与三奖领跑者</small>)}
         <div className="result-goals">
           {scores.length?scores.map((e,i)=><div key={i} className={e.side}>
             {minuteLabel(e.minute)}　{goal(e)?playerName(actor(m,e)):e.text}

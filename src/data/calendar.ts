@@ -1,3 +1,4 @@
+export const weeklyAP=10
 export const roundWeeks={
  school_league:[6,8,10,12,14],city_cup:[28,30,32],national_cup:[39,41,43,44],world_cup:[47,49,50]
 }

@@ -1,5 +1,7 @@
 import {roundWeeks} from '../data/calendar'
 import {rivals} from '../data/rivals'
+import {recordLeagueRound, type LeagueScore} from './league'
+import type {MatchResult} from './settlement'
 import type {CupTier,GameState,SchoolLeagueState,Standing,Rng,ScheduledMatch} from './types'
 
 export const homeId='home'
@@ -31,8 +33,9 @@ function openCup(state:GameState,tier:CupTier){
  }
  state.cupBrackets[tier]={rounds:[teams],champion:null}
 }
-function resolveLeague(s:GameState,round:number,home:number,away:number,rng:Rng){
+function resolveLeague(s:GameState,round:number,home:number,away:number,rng:Rng,result?:MatchResult){
  const league=s.leagueState
+ const scores:LeagueScore[]=[]
  function credit(id:string,scored:number,conceded:number){
  const row=league.standings.find(t=>t.id===id)!
  row.played++;row.goalsFor+=scored;row.goalsAgainst+=conceded
@@ -42,8 +45,10 @@ function resolveLeague(s:GameState,round:number,home:number,away:number,rng:Rng)
  const x=a===homeId?home:Math.floor(rng()*4)
  const y=a===homeId?away:Math.floor(rng()*4)
  credit(a,x,y);credit(b,y,x)
+ scores.push({a,b,x,y})
  }
  league.standings.sort(compare)
+ recordLeagueRound(s,round,scores,result)
  if(round!==5)return
  const rank=league.standings.findIndex(t=>t.id===homeId)+1
  league.rank=rank
@@ -74,8 +79,8 @@ function playCupRound(s:GameState,tier:CupTier,round:number,rng:Rng,won?:boolean
  if(tier==='city_cup'&&winners.length===2)openCup(s,'national_cup')
  if(tier==='national_cup'&&((s.year===2&&winners.length===4)||(s.year===3&&winners.length===1)))openCup(s,'world_cup')
 }
-export function resolveFixture(s:GameState,match:ScheduledMatch,x:number,y:number,rng:Rng){
- if(match.tier==='school_league')resolveLeague(s,match.round,x,y,rng)
+export function resolveFixture(s:GameState,match:ScheduledMatch,x:number,y:number,rng:Rng,result?:MatchResult){
+ if(match.tier==='school_league')resolveLeague(s,match.round,x,y,rng,result)
  else if(match.tier!=='practice')playCupRound(s,match.tier,match.round,rng,x>y)
 }
 export function fixture(s:GameState,tier:ScheduledMatch['tier'],round:number,rivalId:string):ScheduledMatch{

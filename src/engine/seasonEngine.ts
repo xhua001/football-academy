@@ -1,4 +1,5 @@
-import {calendar,examWeeks,roundWeeks} from '../data/calendar'
+import {calendar,examWeeks,roundWeeks,weeklyAP} from '../data/calendar'
+import {returnLoadout} from './loadout'
 import {difficulties} from '../data/difficulties'
 import {makePlayer} from '../data/players'
 import {rivals} from '../data/rivals'
@@ -64,6 +65,7 @@ export function recruitPlayerFromOffer(s:GameState,playerId:string,replaceId?:st
  if(s.roster.length>=28){
  const index=s.roster.findIndex(t=>!t.isProtagonist&&t.id===replaceId)
  if(index<0)throw new Error('请选择一名非队长球员离队')
+ returnLoadout(s,s.roster[index])
  s.roster[index]=p
  }else s.roster.push(p)
  s.pendingRecruit=null
@@ -85,6 +87,7 @@ function promote(s:GameState){
  if(reachedNationalSemifinal(s))s.nationalSemifinal=true
  s.year=s.year===1?2:3
  s.week=1
+ for(const p of s.roster)if(!p.isProtagonist&&p.grade===3)returnLoadout(s,p)
  s.roster=s.roster.filter(p=>p.isProtagonist||p.grade<3)
  for(const p of s.roster)p.grade=p.grade===1?2:3
  const positions:Position[]=['GK','DF','MF','FW']
@@ -119,7 +122,7 @@ function enterNextWeek(s:GameState,rng:Rng){
  if(s.week===52&&s.year===3){graduate(s);return}
  if(s.week===52)promote(s)
  else s.week++
- s.actionPoints=3;s.playedThisWeek=false
+ s.actionPoints=weeklyAP;s.playedThisWeek=false
  if(examWeeks.includes(s.week))examine(s)
  if(recovering||!validateLineup(s).valid)autoBestLineup(s)
  scheduleOfficialMatch(s,rng)

@@ -1,4 +1,6 @@
-import { roundWeeks } from '../data/calendar'
+import { roundWeeks, weeklyAP } from '../data/calendar'
+import { hydrateLoadouts } from './loadout'
+import { hydrateLeagueBook } from './league'
 import { findCoach } from '../data/coaches'
 import { facilities, starterFacilities } from '../data/facilities'
 import { formations } from '../data/formations'
@@ -104,6 +106,7 @@ function hydrateLeague(league: Data, year: Grade): SchoolLeagueState {
 
 function hydrateSeason(s: GameState, data: Data) {
   s.leagueState = hydrateLeague(record(data.leagueState), s.year)
+  s.leagueBook = hydrateLeagueBook(data.leagueBook, s)
   const brackets = record(data.cupBrackets)
   for (const tier of ['city_cup', 'national_cup', 'world_cup'] as const) {
     const tree = record(brackets[tier])
@@ -154,7 +157,13 @@ export function migrateGameState(raw: unknown): GameState {
   if (s.hiredCoachIds.includes(active)) s.activeCoachId = active
   if (data.nationalSemifinal === true) s.nationalSemifinal = true
   s.week = Math.max(1, Math.min(52, Math.trunc(number(data.week, 1))))
-  for (const key of ['actionPoints', 'funds', 'trainingPoints', 'reputation', 'graduationScore'] as const) {
+  // Keep the actual balance of a partially spent week, even in a 3 AP save.
+  s.actionPoints = Math.max(0, Math.min(weeklyAP, Math.trunc(number(data.actionPoints, weeklyAP))))
+  const expedition = record(data.expedition)
+  s.expedition.cleared = Math.min(3, Math.max(0, Math.trunc(number(expedition.cleared))))
+  const runs = number(expedition.runs)
+  s.expedition.runs = Math.max(s.expedition.cleared, Number.isSafeInteger(runs) ? runs : 0)
+  for (const key of ['funds', 'trainingPoints', 'reputation', 'graduationScore'] as const) {
     s[key] = number(data[key], s[key])
   }
   for (const key of ['completed', 'playedThisWeek', 'leaguePodium'] as const) s[key] = data[key] === true
@@ -173,6 +182,8 @@ export function migrateGameState(raw: unknown): GameState {
   } else if (isData(data.protagonist)) {
     s.roster[0] = player(captain, 0, s.roster[0])
   }
+  s.roster.forEach((p,i) => { p.loadout = strings(roster[i]?.loadout ?? (p.isProtagonist ? captain.loadout : undefined)) })
+  hydrateLoadouts(s, data.inventory)
   s.lineupIds = strings(data.lineupIds)
   s.benchIds = strings(data.benchIds)
   const selected = [...s.lineupIds, ...s.benchIds]

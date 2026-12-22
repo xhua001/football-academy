@@ -166,7 +166,8 @@ button.cg-preview:not(:disabled):is(:hover,:active){transform:none;filter:none}
 .weekly p{font-size:.95em;color:#426175}
 .weekly button{width:100%}
 .ap{display:flex;align-items:center;gap:5px;color:var(--teal);font-weight:bold}
-.ap i{width:1.35em;height:.66em;transform:skew(-18deg);background:#d0e2e6;border-radius:2px}
+.ap span{display:flex;flex:1;min-width:0;gap:2px;max-width:9em;margin:0 .2em}
+.ap i{flex:1;height:.66em;transform:skew(-18deg);background:#d0e2e6;border-radius:2px}
 .ap .lit{background:linear-gradient(120deg,#1cd38b,#00adac)}
 .duty{bottom:calc(var(--bottom) + 105px);right:max(var(--right),4vw);width:clamp(294px,29vw,425px)}
 .faces{justify-content:flex-end;gap:9px;margin-bottom:10px}
@@ -319,7 +320,6 @@ th{background:#d9f0f6;color:#275a74}
   .weekly h2 em{font-size:1.85em}
   .weekly p{margin:.3em 0}
   .weekly button{padding:.35em}
-  .ap i{width:1em}
   .heroine{height:calc(100% - 44px);left:35%}
   .duty{bottom:calc(var(--bottom) + 49px);width:30vw;min-width:208px}
   .bubble{border-radius:13px;padding:.7em}

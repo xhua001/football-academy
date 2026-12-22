@@ -12,6 +12,7 @@ import {nextMilestone} from '../engine/seasonEngine'
 import {ArtImage,Backdrop} from '../renderer/ArtImage'
 import {cash,itemEffect,labels,Modal,percent,Tabs,useOverlay,type PlayProps} from './ui'
 import {describeBonus} from './CampusBuildModal'
+import {Expedition, ExpeditionCard} from './Expedition'
 
 const tabs={ledger:'经营账本',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
 const specialties={...labels,expBonus:'训练经验',youthBonus:'高一高二成长'}
@@ -81,6 +82,7 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
   const [cancel,setCancel]=useState('')
   const [notice,setNotice]=useState<{title:string;body:ReactNode}>()
   const [show,setShow]=useState<Show>()
+  const [exploring,setExploring]=useState(false)
   const slots=sponsorSlots(g)
   const {bill,bond,campus,coach,monthlySponsors,monthlyPoints,weeksLeft}=weeklyBudget(g)
   const net=bill.income-bill.upkeep-bill.coachSalary
@@ -165,7 +167,9 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
         </article>
       })}</div>
     </>}
-    {tab==='club'&&<div className="cards">{activities.map(event=>{
+    {tab==='club'&&<div className="cards">
+      <ExpeditionCard game={g} open={()=>setExploring(true)}/>
+      {activities.map(event=>{
       const gain=previewActivity(g,event)
       return <article key={event.id} className="card">
         <h3>{event.name}</h3><Rewards event={event} gain={gain}/>
@@ -192,5 +196,6 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
     {notice.body}<button className="primary" onClick={()=>setNotice(undefined)}>知道了</button>
   </Modal>}
   {show&&<ActivityShow show={show} done={()=>setShow(undefined)}/>}
+  {exploring&&<Expedition game={g} commit={commit} openRoster={openRoster} close={()=>setExploring(false)}/>}
   </>
 }

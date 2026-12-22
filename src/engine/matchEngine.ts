@@ -90,6 +90,7 @@ export interface MatchState {
   halftimeSuppliedIds: string[]
   mentality: Mentality
   minutes: Record<string, number>
+  keeperMinutes: Record<string, number>
   /** Match fatigue deltas, applied to the roster only at settlement. */
   fatigue: Record<string, number>
   spirit: number
@@ -152,9 +153,9 @@ export function createMatch(state: GameState, rng: Rng = Math.random,
   const match: MatchState = {
     matchId: fixture.id, tier: fixture.tier, minute: 0, finished: false, homeGoals: 0, awayGoals: 0,
     home: state.roster.filter(p => ids.includes(p.id)).map(p => ({
-      ...p, stats: { ...p.stats }, traits: [...p.traits],
+      ...p, stats: { ...p.stats }, traits: [...p.traits], loadout: p.loadout?.slice(),
     })),
-    rawAway: generateRivalSquad(fixture.rivalId), away: [],
+    rawAway: generateRivalSquad(fixture.rivalId,state.roster), away: [],
     lineupIds: [...state.lineupIds], benchIds: [...state.benchIds], formation: state.formation,
     substitutions: 0, mentality: 'balanced', spirit: 0, burstUntil: 0, spiritBonus: bonuses.spirit,
     maxSubstitutions, subbedInIds: [], formationReliefIds: [],
@@ -168,6 +169,7 @@ export function createMatch(state: GameState, rng: Rng = Math.random,
     },
     savesByPlayer: {}, keySuccessesByPlayer: {},
     minutes: Object.fromEntries(ids.map(id => [id, 0])),
+    keeperMinutes: {},
     fatigue: Object.fromEntries(ids.map(id => [id, 0])),
     tacticsBonus: getCampusBonuses(state).tactics + (fixture.tier === 'practice' ? 0 : bonuses.tactics),
     opponentMultiplier: difficulties[state.difficulty].opponentMultiplier,
@@ -431,6 +433,8 @@ export function tickMatch(match: MatchState, rng: Rng = Math.random) {
   if (match.finished || match.keyMoment || match.halftimePaused) return
   match.minute++
   const home = effectiveLineup(match)
+  const keeperId = match.lineupIds[0]
+  match.keeperMinutes[keeperId] = (match.keeperMinutes[keeperId] ?? 0) + 1
   const fatigueRate = (1 - (matchCoach(match).fatigueReduction ?? 0)) *
     (1 - (activeTactic(match)?.fatigueReduction ?? 0))
   for (const p of home) {

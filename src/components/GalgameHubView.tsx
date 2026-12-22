@@ -6,7 +6,7 @@ import {getCampusBonuses} from '../engine/campusEngine'
 import {passiveBonuses} from '../engine/heroineEngine'
 import {nextMilestone} from '../engine/seasonEngine'
 import type {GameState} from '../engine/types'
-import {calendar} from '../data/calendar'
+import {calendar,weeklyAP} from '../data/calendar'
 import {heroineIds, heroines, type Expression} from '../data/heroines'
 import {ArtImage, Backdrop} from '../renderer/ArtImage'
 import {captainName, formatCaptainText, gradeNames, rivalName, tiers, type PlayProps} from './ui'
@@ -51,7 +51,7 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect}: O
     <div className="weekly glass">
       <small><CalendarDays/>{gradeNames[g.year]} · {month} 月 · {['冬','春','夏','秋'][season]}季</small>
       <h2>第 <em>{String(g.week).padStart(2,'0')}</em> 周</h2>
-      <div className="ap">行动力 {Array.from({length:3},(_,i)=><i key={i} className={i<g.actionPoints?'lit':''}/>)} {g.actionPoints} AP</div>
+      <div className="ap">行动力 <span>{Array.from({length:weeklyAP},(_,i)=><i key={i} className={i<g.actionPoints?'lit':''}/>)}</span> {g.actionPoints}/{weeklyAP} AP</div>
       <p>{events.join(' · ')||'日常训练'}</p>
       {milestone&&<button className="milestone" onClick={schedule}>{milestone.weeksAway} 周后 · {milestone.label}</button>}
       <HealthCapsules game={g} inspect={inspect}/>

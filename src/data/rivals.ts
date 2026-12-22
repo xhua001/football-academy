@@ -17,11 +17,11 @@ export const rivals=[
 const roles:Position[]=['GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW','GK','DF','DF','MF','MF','FW','FW']
 const names='星野 晨跃 立川 子豪 远帆 文涛 一鸣 逸风 志坚 皓天 博宇 嘉辰 凯旋 宇航 俊杰 彦霖 明哲 致远'.split(' ')
 const foreign='雷奥 尼科 卡洛 乔治 卢卡 费利克斯 里奥 阿兰 米洛 雨果 蒂亚戈 凯文 丹尼尔 伊万 马尔科 哈里 拉菲 丹特'.split(' ')
-export function generateRivalSquad(rivalId:string):Player[]{
+export function generateRivalSquad(rivalId:string,transfers:readonly Player[]=[]):Player[]{
  const index=rivals.findIndex(r=>r.id===rivalId)
  const team=rivals[index]
  if(!team)throw new Error('未知对手')
- return roles.map((pos,i)=>{
+ const squad=roles.map((pos,i)=>{
  const seed=index*19+i
  const name=team.tier==='world_cup'?foreign[(seed+7)%18]+'·'+['东','韩','席尔瓦','加西亚','韦伯','布朗'][index-58]:'李王田吴何孙刘赵胡沈杨姚黄徐秦唐顾马周谢陈'[seed%21]+names[(i+index)%18]
  const quality=team.power>=58&&[0,8,10].includes(i)?'SSR':team.power>=35&&[2,7,9].includes(i)?'SR':'R'
@@ -29,6 +29,20 @@ export function generateRivalSquad(rivalId:string):Player[]{
  if(quality!=='R')p.traits.push(({GK:'safe_hands',DF:'stopper',MF:'playmaker',FW:'finisher'})[pos])
  return p
  })
+ // After a transfer the same player cannot turn out for both schools.
+ const unavailable=new Set(transfers.map(p=>p.id))
+ if(!squad.some(p=>unavailable.has(p.id)))return squad
+ const bench=squad.slice(11).filter(p=>!unavailable.has(p.id))
+ const starters=squad.slice(0,11).map((p,i)=>{
+   if(!unavailable.has(p.id))return p
+   const reserve=bench.findIndex(b=>b.position===p.position)
+   if(reserve>=0)return bench.splice(reserve,1)[0]
+   // Repeated visits can exhaust one position's reserves.
+   let id=rivalId+'-youth-'+i
+   while(unavailable.has(id))id+='-next'
+   return makePlayer(id,'新生'+(i+1)+'号',p.position,team.power-5,index*19+i)
+ })
+ return starters.concat(bench)
 }
 export function pickRecruitCandidates(squad:Player[],excluded:string[]=[]):Player[]{
  const seen=new Set(excluded)

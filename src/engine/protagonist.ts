@@ -1,3 +1,5 @@
+import {weeklyAP} from '../data/calendar'
+import {equippedPlayer,starterInventory} from './loadout'
 import {defaultCoach} from '../data/coaches'
 import {difficulties} from '../data/difficulties'
 import {formations} from '../data/formations'
@@ -24,7 +26,8 @@ export function createProtagonist(name:string,position:Position):Player{
 export function effectiveStats(p:Player,position:Position):Stats{
  const fit=p.allPositionMastery||p.position===position?1:position==='GK'||p.position==='GK'?.55:.8
  const fatigue=1-Math.max(0,p.fatigue-50)*.006
- return mapStats(k=>Math.round(p.stats[k]*fit*fatigue*(p.traits.some(t=>traitStats[t]===k)?1.05:1)))
+ const stats=equippedPlayer(p).stats
+ return mapStats(k=>Math.round(stats[k]*fit*fatigue*(p.traits.some(t=>traitStats[t]===k)?1.05:1)))
 }
 export function available(p:Player){return p.suspendedWeeks===0&&p.injuryWeeks===0}
 export function validateLineup(s:GameState){
@@ -90,9 +93,9 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  return p
  })]
  const state:GameState={
- scheduledPractices:[],
+ scheduledPractices:[],inventory:starterInventory(),expedition:{cleared:0,runs:0},
  hiredCoachIds:[defaultCoach.id],activeCoachId:defaultCoach.id,
- version:'1.0',schoolName:schoolName.trim()||'青禾中学',difficulty,year:1,week:1,actionPoints:3,trainingPoints:30,funds:config.funds+(legacy?.funds??0),reputation:0,
+ version:'1.0',schoolName:schoolName.trim()||'青禾中学',difficulty,year:1,week:1,actionPoints:weeklyAP,trainingPoints:30,funds:config.funds+(legacy?.funds??0),reputation:0,
  activeView:'galgame',selectedHeroineId:'lin_qingxia',formation:'4-4-2',lineupIds:[],benchIds:[],roster,
  facilities:config.facilities.map((facilityId,i)=>({facilityId,id:'initial-'+i,x:2+i*3,y:3,level:1})),
  sponsors:[],consumables:{},heroines:createHeroines(),leagueState:newLeague(1),cupBrackets:{city_cup:null,national_cup:null,world_cup:null},

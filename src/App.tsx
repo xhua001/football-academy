@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react'
 import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Users,Zap} from 'lucide-react'
-import {calendar} from './data/calendar'
+import {calendar,weeklyAP} from './data/calendar'
 import {heroines} from './data/heroines'
 import {playSfx,startBgm,stopBgm,toggleMute} from './engine/audioEngine'
 import {interactWithHeroine,selectHeroineEvent} from './engine/heroineEngine'
@@ -218,7 +218,7 @@ export default function App(){
         <span><Coins/>{cash(game.funds)}</span>
         <span><Dumbbell/>{game.trainingPoints}<small>训练点</small></span>
         <span><Star/>{game.reputation}<small>人气</small></span>
-        <span><Zap/>{game.actionPoints} AP</span>
+        <span><Zap/>{game.actionPoints}/{weeklyAP} AP</span>
         <Sound {...sound}/><button className="icon" onClick={gallery} aria-label="回忆相册"><Images/></button>
         <button className="icon" onClick={save} aria-label="存档与读取"><Save/></button>
       </header>

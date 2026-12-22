@@ -1,0 +1,51 @@
+/* Keep the pitch warning border and selection highlight independent of the halo. */
+[data-rarity="R"]{--halo:#53d8ff;--stamp:#075b8f;--wash:#e9f8ff}
+[data-rarity="SR"]{--halo:#c291ff;--stamp:#7734ac;--wash:#f6efff}
+[data-rarity="SSR"]{--halo:#ffce32;--stamp:#925000;--wash:#fff6cf}
+:where(.portrait[data-rarity]){
+  position:relative;display:inline-block;
+  box-shadow:0 0 0 2px var(--halo),0 0 0 3px var(--stamp),0 0 9px 2px var(--halo);
+}
+.portrait[data-rarity]>em,.loadout-grid em{
+  display:inline-block;white-space:nowrap;font:900 11px/1.25 system-ui,sans-serif;letter-spacing:.02em;
+  padding:0 4px;border-radius:5px;background:var(--stamp);color:white;
+}
+.portrait[data-rarity]>em{
+  position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+  box-shadow:0 0 0 1px var(--halo);pointer-events:none;
+}
+.team-sheet .card .portrait>em{display:none}
+.pitch .pin .portrait>em{bottom:auto;left:-5px;top:-7px;transform:none}
+.pitch .pin b{top:7px}
+.seats button.seat{flex-shrink:0;min-height:44px;overflow-wrap:anywhere}
+.seats .seat .portrait{margin:0 3px}
+@media(max-height:540px) and (orientation:landscape){
+  .pitch .pin .portrait>em,.seats .seat .portrait>em{font-size:9px;padding:0 3px}
+  .seats button.seat{min-height:36px;padding-block:5px}
+}
+
+.team-sheet .loadout-bonuses{color:#006956;font-weight:700}
+.team-sheet .tabs{background:#eef6fa;border-radius:13px;gap:3px;padding:3px;margin:0}
+.team-sheet .tabs button{padding:.5em .35em;background:transparent}
+.team-sheet .tabs button[aria-pressed=true]{background:#087dac}
+.loadout-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(196px,100%),1fr));gap:8px}
+.loadout-grid:empty{display:none}
+.loadout-grid .loadout-option,.loadout-slot,.loadout-empty{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:.65em .75em;text-align:left;border-radius:12px;
+  background:linear-gradient(115deg,var(--wash),white);border:1px solid var(--halo);
+}
+.loadout-grid strong{color:#15374d}
+.loadout-grid em{margin-right:.4em;vertical-align:middle}
+.loadout-grid small{margin-top:3px}
+.loadout-grid .loadout-option b{white-space:nowrap;color:var(--teal)}
+.loadout-slot button{white-space:nowrap;padding:.4em .6em;color:#455a73}
+.loadout-empty{
+  min-height:42px;justify-content:center;font-size:.92em;color:#537489;
+  border:1px dashed #a3c6d3;background:#f6fafc;
+}
+@media(max-width:420px){
+  .team-sheet .tabs button{padding-inline:.25em;font-size:.94em}
+  .loadout-grid .loadout-slot{padding:.4em .75em}
+  .loadout-grid .loadout-empty{min-height:32px}
+}

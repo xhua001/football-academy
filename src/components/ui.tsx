@@ -9,6 +9,7 @@ import {effectiveStats} from '../engine/protagonist'
 import type {GameState, Player, Position} from '../engine/types'
 import {faceIndex, headAtlas} from '../renderer/playerSprite'
 import {ArtImage} from '../renderer/ArtImage'
+import './loadout.css'
 
 export type Commit = (action: (draft: GameState) => void, message?: string) => GameState | undefined
 export type PlayProps = {game: GameState; commit: Commit; close: () => void}
@@ -46,12 +47,12 @@ export function QPortrait({p}: {p: Player}) {
   // CSS percentages are relative to the extra width and height beyond the visible cell.
   const x = (index % columns) * 100 / (columns - 1)
   const y = Math.floor(index / columns) * 100 / (rows - 1)
-  return <i className="portrait" aria-hidden="true" style={{
+  return <i className="portrait" data-rarity={p.quality} style={{
     backgroundImage: 'url("' + src + '")',
     backgroundSize: columns*100 + '% ' + rows*100 + '%',
     backgroundPosition: x + '% ' + y + '%',
     backgroundRepeat: 'no-repeat',
-  }}/>
+  }}><em>{p.quality}</em></i>
 }
 
 export function Portrait({p}: {p: Player}) {

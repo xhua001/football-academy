@@ -13,6 +13,7 @@ export function PitchLineupBoard({game:g,commit,close,kickoff}:PlayProps & {kick
   const shape=formations[g.formation]
   const reserve=g.roster.filter(p=>!g.lineupIds.includes(p.id)&&!g.benchIds.includes(p.id))
   const player=(id:string)=>g.roster.find(p=>p.id===id)
+  const picked=player(selected)
   const ready=g.roster.filter(available).length
   const check=validateLineup(g)
   const ovr=Math.round(shape.slots.reduce((sum,slot,i)=>{
@@ -80,7 +81,9 @@ export function PitchLineupBoard({game:g,commit,close,kickoff}:PlayProps & {kick
         })}
       </div>
       <div className="stack seats">
-        <small>{!check.valid?'阵容不可用，请重新排阵。':check.warnings.length?'红标位置错配，能力会下降。':'点击两名球员交换位置。'}{selected&&player(selected)&&' 已选 '+playerName(player(selected)!)}</small>
+        <small aria-live="polite">{!check.valid?'阵容不可用，请重新排阵。':check.warnings.length?'红标位置错配，能力会下降。':'点击两名球员交换位置。'}
+          {picked&&<> 已选 {picked.quality} {playerName(picked)} · {picked.position} · OVR {rating(picked)}</>}
+        </small>
         <h3>替补席　{g.benchIds.length} / 7</h3>
         {Array.from({length:7},(_,i)=>{
           const p=player(g.benchIds[i])

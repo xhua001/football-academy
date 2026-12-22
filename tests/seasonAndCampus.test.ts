@@ -47,6 +47,7 @@ describe('三年生涯', () => {
       advanceWeek(s, roll)
     }
     expect(matches).toBe(42) // 3 × (5 联赛 + 3 城市 + 4 全国) + 2 × 3 世界
+    expect(Object.values(s.leagueBook!).map(season=>season!.round)).toEqual([5,5,5])
     expect(s).toMatchObject({ year: 3, week: 52, completed: true, actionPoints: 0, pendingMatch: null })
     const expected = { competitive: endings.competitive.world_cup, emotional: endings.emotional.lin_qingxia }
     expect(s.endings).toEqual(expected)
@@ -156,6 +157,20 @@ function memoryStorage(): StorageLike {
 }
 
 describe('本地存档', () => {
+  it('新档与新周均为 10 AP，旧档保留已消费的本周余额，反复读档不补点', () => {
+    for (const mode of ['normal','hard','hell'] as const) {
+      expect(createInitialGameState(mode,'模拟中学','测试队长','GK').actionPoints).toBe(10)
+    }
+    expect(migrateGameState({week:2}).actionPoints).toBe(10)
+    for (const balance of [0,1,2,3,7,10]) {
+      const s = migrateGameState({week:2,actionPoints:balance})
+      const again = migrateGameState(serializeGameState(s))
+      expect(again.actionPoints).toBe(balance)
+      advanceWeek(again, roll)
+      expect(again.actionPoints).toBe(10)
+    }
+  })
+
   it('四个独立快照可覆盖和删除，不影响跨周目数据', () => {
     const store = memoryStorage()
     const s = start()
@@ -253,7 +268,7 @@ describe('跨周练习赛', () => {
     expect(s.scheduledPractices).toEqual([{year: 2, week: 1, rivalId: elite}])
     const loaded = migrateGameState(serializeGameState(s))
     advanceWeek(loaded, roll)
-    expect(loaded).toMatchObject({year: 2, week: 1, actionPoints: 2, scheduledPractices: [],
+    expect(loaded).toMatchObject({year: 2, week: 1, actionPoints: 9, scheduledPractices: [],
       pendingMatch: {tier: 'practice', rivalId: elite}})
     expect(() => advanceWeek(loaded, roll)).toThrow()
     win(loaded)
@@ -266,7 +281,7 @@ describe('跨周练习赛', () => {
     for (const week of [0, 2, 3.5, 6, 47, 53]) expect(() => bookPracticeForWeek(s, 1, week, free)).toThrow()
     expect(() => bookPracticeForWeek(s, 1, 4, 'city_cup_1')).toThrow()
     bookPracticeForWeek(s, 1, 3, free)
-    expect(s.actionPoints).toBe(2)
+    expect(s.actionPoints).toBe(9)
     expect(() => bookPracticeForWeek(s, 1, 3, elite)).toThrow()
     win(s)
     expect(() => bookPracticeForWeek(s, 1, 3, elite)).toThrow()
@@ -290,7 +305,7 @@ describe('跨周练习赛', () => {
     s.activeCoachId = 'lin_jingming'
     bookPracticeForWeek(s, 1, 5, elite)
     expect(advanceWeekWithSummary(s, roll).practiceCancellation).toContain('经费不足')
-    expect(s).toMatchObject({pendingMatch: null, scheduledPractices: [], funds: 0, actionPoints: 3})
+    expect(s).toMatchObject({pendingMatch: null, scheduledPractices: [], funds: 0, actionPoints: 10})
   })
 
   it('迁移旧档并过滤过期、冲突和损坏数据，同周保留最后一次有效预约', () => {
