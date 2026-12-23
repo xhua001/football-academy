@@ -22,7 +22,8 @@ export interface Legacy {funds:number;gene:Stats;unlockedCGs:string[];badges:str
 export interface GameState {
  leagueBook?:import('./league').LeagueBook
  inventory:Record<string,number>
- expedition:{cleared:number;runs:number}
+ // A null team marks a manual selection invalidated by a departure until the next trip.
+ expedition:{cleared:number;runs:number;partyIds?:string[] | null}
  scheduledPractices:Array<{year:Grade;week:number;rivalId:string}>
  hiredCoachIds:string[];activeCoachId:string;nationalSemifinal?:boolean
  version:string;difficulty:Difficulty;schoolName:string;year:Grade;week:number;actionPoints:number;funds:number;trainingPoints:number;reputation:number

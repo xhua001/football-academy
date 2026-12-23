@@ -74,21 +74,27 @@ describe('球员装配和球队库存',()=>{
   it('学年交替与满员替换退还离队者物品，失败替换不退还',()=>{
     const s=fresh()
     const senior=s.roster.find(p=>p.grade===3)!
+    const chooseParty=(id:string)=>[id,...s.roster.filter(p=>p.id!==id).slice(0,4).map(p=>p.id)]
+    s.expedition={cleared:7,runs:10,partyIds:chooseParty(senior.id)}
     equip(s,senior.id,'shot-R')
     equip(s,'captain','boots-R')
     s.week=52
     advanceWeek(s)
+    expect(reload(s).expedition).toEqual({cleared:7,runs:10,partyIds:null})
     expect(s.inventory['shot-R']).toBe(1)
     expect(s.inventory['boots-R']).toBeUndefined()
     while(s.roster.length<28)s.roster.push(makePlayer('reserve'+s.roster.length,'替补','GK',35,1))
     const outgoing=s.roster[1]
+    s.expedition.partyIds=chooseParty(outgoing.id)
     equip(s,outgoing.id,'shot-R')
     const rivalId='school_league_1'
     const candidates=generateRivalSquad(rivalId).slice(0,3)
     s.pendingRecruit={tier:'school_league',rivalId,candidates}
     expect(()=>recruitPlayerFromOffer(s,candidates[0].id,'captain')).toThrow()
+    expect(s.expedition.partyIds).toContain(outgoing.id)
     expect(s.inventory['shot-R']).toBeUndefined()
     recruitPlayerFromOffer(s,candidates[0].id,outgoing.id)
+    expect(s.expedition.partyIds).toBeNull()
     expect(s.inventory['shot-R']).toBe(1)
     expect(s.roster[0].loadout).toEqual(['boots-R'])
     expect(reload(s)).toEqual(s)
@@ -100,10 +106,10 @@ describe('球员装配和球队库存',()=>{
     expect(old.inventory).toEqual(fresh().inventory)
     expect(old.expedition).toEqual({cleared:0,runs:0})
     raw.roster[0].loadout=['boots-R','boots-R','boots-SR','unknown',...skills.slice(0,4)]
-    const fixed=migrateGameState({...raw,inventory:{'band-R':-1,missing:1},expedition:{cleared:12,runs:-9}})
+    const fixed=migrateGameState({...raw,inventory:{'band-R':-1,missing:1},expedition:{cleared:999,runs:-9}})
     expect(fixed.roster[0].loadout).toEqual(['boots-R',...skills.slice(0,3)])
     expect(fixed.inventory).toEqual({'boots-SR':1,[skills[3]]:1})
-    expect(fixed.expedition).toEqual({cleared:3,runs:3})
+    expect(fixed.expedition).toEqual({cleared:12,runs:12})
     expect(reload(fixed)).toEqual(fixed)
     expect(raw.roster[0].loadout).toHaveLength(8)
   })

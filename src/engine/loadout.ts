@@ -6,9 +6,13 @@ const definitions = new Map(items.map(item=>[item.id,item]))
 export const skillLimit = (q:Quality)=>({R:3,SR:5,SSR:10})[q]
 export const starterInventory = ():Record<string,number>=>({'boots-R':1,'shot-R':1,'pass-R':1})
 
-export function grantLoot(s:GameState,quality:Quality,rng:Rng){
+export function pickLoot(quality:Quality,rng:Rng){
   const pool = items.filter(item=>item.quality===quality)
-  const item = pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]
+  return pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))]
+}
+
+export function grantLoot(s:GameState,quality:Quality,rng:Rng){
+  const item = pickLoot(quality,rng)
   addToBag(s,item.id)
   return item
 }

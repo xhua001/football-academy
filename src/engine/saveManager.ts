@@ -1,4 +1,5 @@
 import { roundWeeks, weeklyAP } from '../data/calendar'
+import { trails } from '../data/trails'
 import { hydrateLoadouts } from './loadout'
 import { hydrateLeagueBook } from './league'
 import { findCoach } from '../data/coaches'
@@ -160,7 +161,7 @@ export function migrateGameState(raw: unknown): GameState {
   // Keep the actual balance of a partially spent week, even in a 3 AP save.
   s.actionPoints = Math.max(0, Math.min(weeklyAP, Math.trunc(number(data.actionPoints, weeklyAP))))
   const expedition = record(data.expedition)
-  s.expedition.cleared = Math.min(3, Math.max(0, Math.trunc(number(expedition.cleared))))
+  s.expedition.cleared = Math.min(trails.length, Math.max(0, Math.trunc(number(expedition.cleared))))
   const runs = number(expedition.runs)
   s.expedition.runs = Math.max(s.expedition.cleared, Number.isSafeInteger(runs) ? runs : 0)
   for (const key of ['funds', 'trainingPoints', 'reputation', 'graduationScore'] as const) {
@@ -184,6 +185,12 @@ export function migrateGameState(raw: unknown): GameState {
   }
   s.roster.forEach((p,i) => { p.loadout = strings(roster[i]?.loadout ?? (p.isProtagonist ? captain.loadout : undefined)) })
   hydrateLoadouts(s, data.inventory)
+  const party = strings(expedition.partyIds)
+  if (party.length === 5 && new Set(party).size === 5 && party.every(id => s.roster.some(p => p.id === id))) {
+    s.expedition.partyIds = party
+  } else if (expedition.partyIds !== undefined) {
+    s.expedition.partyIds = null
+  }
   s.lineupIds = strings(data.lineupIds)
   s.benchIds = strings(data.benchIds)
   const selected = [...s.lineupIds, ...s.benchIds]

@@ -2,26 +2,50 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.1.0
+## 下载 v1.2.0 · 五人探险
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 30.97 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.1.0/FootballAcademy-v1.1.0-Windows.exe) | 双击运行，无需解压 |
-| Android | [**下载 APK · 34.73 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.1.0/FootballAcademy-v1.1.0-Android.apk) | 在手机上打开安装包，升级时请保留旧应用 |
+| Windows | [**下载 EXE · 30.98 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.2.0/FootballAcademy-v1.2.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 33.98 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.2.0/FootballAcademy-v1.2.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
 
-[中文更新说明与文件校验值](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [升级与存档](#升级与存档) · [下载旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
+[中文更新说明与 SHA-256 校验值](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [升级与存档](#升级与存档) · [旧版 v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
 
-![高一开学第一周的校园看板，可查看行动点、球队状态和近期赛程](docs/runs/league-expedition-1222/home.jpg)
+## 组一支五人小队，挑战 12 条路线
+
+在「部室经营 → 社团活动 → 户外探险」选择路线。每次出发花费 **1 AP**。从青苔林道起步，穿过赤岩峡谷、星落雪峰，再向幽灵古堡、深海神殿和天空之城进发，最终挑战传奇幻境的暗黑球王。
+
+![青苔林道五人小队在林间行进，进度条显示沿途宝箱和精英](docs/runs/trails-1223/walking.jpg)
+
+**出发前看首领，按岗位选人。** 自动组队会从可出场的首发中选出五名球员，计入装备和技能加成。点头像可以换人或交换岗位，出发后会记住手动编队，足球比赛阵容保持不变。
+
+| 岗位 | 关键属性 | 探险作用 |
+| --- | --- | --- |
+| 前锋 | 射门 | 主攻高体力首领 |
+| 突击手 | 速度 | 抢先手，发动连击 |
+| 守卫 | 防守 | 降低小队受到的伤害 |
+| 守门员 | 守门 | 格挡反击 |
+| 支援 | 传控、体能 | 回复小队体力 |
+
+![副本选择、推荐战力、首领奖励与手动换人入口](docs/runs/trails-1223/setup.jpg)
+
+**沿途自动战斗，随时查看进度。** 途中可能遇到宝箱、补给营地和额外精英。每战最多六回合，小队到达 95% 时迎战首领，胜利后走到终点。可以看完整行程、切换 2 倍速或快速完成。
+
+**首通获得 4～8 件物品，重游获得 3～7 件。** 普通怪有机会掉落物品，精英必掉一件，首领必掉两件，首次通关再加赠一件。宝箱还能开出消耗品。出发时一次结算，关闭演出不会重复扣费或发奖。即使撤退，也能带回沿途收获。
+
+| 传奇幻境 · 首领战 | 通关战利品 |
+| :---: | :---: |
+| <img src="docs/runs/trails-1223/last-boss.jpg" width="320" alt="五人小队迎战暗黑球王"> | <img src="docs/runs/trails-1223/allclear.jpg" width="320" alt="第十二关首通战报和加赠技能"> |
 
 ## 第一次带队，先做什么？
 
 1. **安排第一周。** 每周有 **10 点行动力（AP）**。在「训练中心」安排全队合练，或挑一名球员进行个人特训。留意看板上的疲劳和学业预警，考试成绩不达标的球员会停赛一周。
 2. **踢一场练习赛。** 打开「赛程」预约对手，再到「布阵」选择阵型和首发。可以先用「一键最优排阵」，再点选两名球员交换位置。比赛中能调整攻守、换人，也能快速完赛。
-3. **带队去探险。** 从「部室经营 → 社团活动 → 户外探险」花 1 AP 挑战青苔林道。系统会从首发中选出三人，自动迎战三波魔物。通关后去「球员」装上战利品，再向赤岩峡谷和星落雪峰进发。
+3. **用探险掉落补强阵容。** 挑战青苔林道后，打开「球员 → 装备栏 / 技能栏」，给前锋装上强化射门的技能，或给守卫换一副护腿，再回到布阵查看队员。
 
 | 赛前布阵 | 户外探险 |
 | :---: | :---: |
-| ![战术布阵中的首发、替补与蓝紫金三色品质光环](docs/runs/league-expedition-1222/lineup.jpg) | ![三人探险队在青苔林道迎战第一波芽球怪](docs/runs/league-expedition-1222/battle.jpg) |
+| ![战术布阵中的首发、替补与蓝紫金三色品质光环](docs/runs/league-expedition-1222/lineup.jpg) | ![五人探险队在青苔林道迎战芽球怪](docs/runs/trails-1223/compact.jpg) |
 
 ## 从学校联赛到毕业
 
@@ -35,14 +59,14 @@
 | :---: | :---: | :---: |
 | ![球员装配推射技能后的属性加成与球队背包](docs/runs/league-expedition-1222/skills.jpg) | ![五轮结束后的联赛积分榜与个人奖项](docs/runs/league-expedition-1222/league.jpg) | ![毕业典礼上展示的高一至高三联赛荣誉](docs/runs/league-expedition-1222/grad-end.jpg) |
 
-以上为 v1.1.0 使用模拟存档在浏览器中截取的游戏画面。另可查看[探险路线](docs/runs/league-expedition-1222/route.jpg)和[射手榜](docs/runs/league-expedition-1222/goals.jpg)。
+探险截图来自 v1.2.0，其他画面沿用 v1.1.0，均为模拟存档的游戏截图。另可查看[校园看板](docs/runs/league-expedition-1222/home.jpg)和[射手榜](docs/runs/league-expedition-1222/goals.jpg)。
 
 ## 升级与存档
 
-升级前请在旧版用空闲手动槽留一份存档，关闭旧版后再启动新版。旧档保留本周剩余 AP，下周恢复到 10 点。联赛积分继续保留，旧档缺少的个人数据从下一轮起统计。避免用旧版覆盖已升级的存档。
+升级前请在旧版用空闲手动槽留一份存档，关闭旧版后再启动新版。原有探险通关数和首通记录继续保留。v1.1.0 已通关前三关的队伍可直接挑战第 4 关迷雾森林。旧档保留本周剩余 AP，下周恢复到 10 点。联赛积分继续保留，旧档缺少的个人数据从下一轮起统计。避免用旧版覆盖已升级的存档。
 
 - **Windows** 直接运行新版 EXE。此文件未做 Authenticode 签名。与旧 EXE 使用相同的浏览器资料目录和默认端口 41819。若存档未显示，请先确认旧版已关闭、端口未被占用，并沿用原浏览器。下方开发启动器默认使用另一个端口，存档分开保存。
-- **Android** 从本项目 v1.0.0 升级时，请直接覆盖安装，保留应用数据。新旧 APK 包名与签名一致，均为调试签名构建。若系统拒绝更新，请先核对原安装来源，保留旧应用和数据。
+- **Android** 从本项目 v1.0.0 或 v1.1.0 升级时，请直接覆盖安装，保留应用数据。新旧 APK 包名与签名一致，v1.2.0 为 Release 构建，沿用旧版调试签名证书。若系统拒绝更新，请先核对原安装来源，保留旧应用和数据。
 
 ## 从源码启动游戏
 

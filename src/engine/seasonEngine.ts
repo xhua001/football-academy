@@ -66,6 +66,7 @@ export function recruitPlayerFromOffer(s:GameState,playerId:string,replaceId?:st
  const index=s.roster.findIndex(t=>!t.isProtagonist&&t.id===replaceId)
  if(index<0)throw new Error('请选择一名非队长球员离队')
  returnLoadout(s,s.roster[index])
+ if(s.expedition.partyIds?.includes(s.roster[index].id))s.expedition.partyIds=null
  s.roster[index]=p
  }else s.roster.push(p)
  s.pendingRecruit=null
@@ -89,6 +90,7 @@ function promote(s:GameState){
  s.week=1
  for(const p of s.roster)if(!p.isProtagonist&&p.grade===3)returnLoadout(s,p)
  s.roster=s.roster.filter(p=>p.isProtagonist||p.grade<3)
+ if(s.expedition.partyIds?.some(id=>!s.roster.some(p=>p.id===id)))s.expedition.partyIds=null
  for(const p of s.roster)p.grade=p.grade===1?2:3
  const positions:Position[]=['GK','DF','MF','FW']
  const names=s.year===2?['常乐','秦明','周子扬','姚星']:['章扬','武晨','郭路','夏航']
