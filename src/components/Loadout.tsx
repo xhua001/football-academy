@@ -1,13 +1,15 @@
 import {useState} from 'react'
-import {Backpack} from 'lucide-react'
-import {equip,gearSlots,items,skillLimit,unequip,type ItemDefinition as Item} from '../engine/loadout'
+import {Backpack,Hammer,Sparkles,WandSparkles} from 'lucide-react'
+import {autoEquipPlayer,equip,gearSlots,items,loadoutResonance,skillLimit,unequip,type ItemDefinition as Item} from '../engine/loadout'
 import type {Player} from '../engine/types'
-import {labels,type PlayProps} from './ui'
+import {labels,playerName,type PlayProps} from './ui'
+import type {WorkshopTab} from './WorkshopModal'
 
 type LoadoutProps=Pick<PlayProps,'game'|'commit'> & {
   p:Player
   kind:Item['kind']
   worn:Item[]
+  openWorkshop?:(tab?:WorkshopTab)=>void
 }
 
 const effect=(item:Item)=>labels[item.stat]+' +'+item.bonus
@@ -16,19 +18,48 @@ function ItemName({item}:{item:Item}){
   return <strong><em data-rarity={item.quality}>{item.quality}</em>{item.name}</strong>
 }
 
-export function Loadout({p,kind,worn,game,commit}:LoadoutProps){
+export function Loadout({p,kind,worn,game,commit,openWorkshop}:LoadoutProps){
   const [target,setTarget]=useState('')
   const gear=kind==='gear'
   const slots=gear?gearSlots:Array.from({length:skillLimit(p.quality)},(_,i)=>'技能 '+(i+1))
   const full=!gear&&worn.length===slots.length
   const stock=items.filter(item=>item.kind===kind&&game.inventory[item.id]>0)
+  const res=loadoutResonance(p)
+  const wornGearSlots=new Set((p.loadout??[]).map(id=>items.find(it=>it.id===id)).filter(it=>it?.kind==='gear').map(it=>it!.slot))
+  const missingSlots=gearSlots.filter(slot=>!wornGearSlots.has(slot))
+  const nextHint=gear
+    ? (!res.gearSet
+      ? `三件套共鸣：再装备「${missingSlots.join('、')}」即可激活全属性 +1～+4`
+      : res.gearSet.tier==='SSR'
+        ? '已达成最高阶冠军三件套：全属性 +4，比赛体力消耗 -8%'
+        : `当前已激活「${res.gearSet.name}」，3 件全部换为更高品质可升阶`)
+    : '同属性装配 2 / 3 种不同品质技能，可额外触发「专精 II (+2)」/「大成 III (+5)」共鸣。'
   function takeOff(item:Item){
     if(commit(s=>unequip(s,p.id,item.id),item.name+' 已放回球队背包'))setTarget('')
   }
   function putOn(item:Item){
-    if(commit(s=>equip(s,p.id,item.id,full?target:undefined),p.name+' 已装备'+item.name))setTarget('')
+    if(commit(s=>equip(s,p.id,item.id,full?target:undefined),playerName(p)+' 已装备'+item.name))setTarget('')
   }
   return <>
+    <div className="row wrap loadout-actions">
+      <button className="soft" disabled={game.completed} onClick={()=>{
+        if(commit(s=>{autoEquipPlayer(s,p.id)},playerName(p)+' 已完成单人一键配装'))setTarget('')
+      }}><WandSparkles/>为{playerName(p)}一键配装</button>
+      {openWorkshop&&<button className="gold" onClick={()=>openWorkshop('craft')}><Hammer/>装备工坊与图鉴</button>}
+    </div>
+    <div className="resonance-box">
+      <div className="row wrap">
+        <span className="resonance-title"><Sparkles/> 共鸣状态</span>
+        {res.gearSet&&<span className="resonance-pill" data-rarity={res.gearSet.tier}>
+          {res.gearSet.name} · 全属性 +{res.gearSet.allStatBonus}{res.gearSet.staminaSaveRate?' · 体力消耗 -8%':''}
+        </span>}
+        {res.skillMasteries.map(m=><span className="resonance-pill" key={m.stat} data-rarity={m.tier===3?'SSR':'SR'}>
+          {m.name} (+{m.bonus})
+        </span>)}
+        {res.activeCount===0&&<small>尚未激活共鸣</small>}
+      </div>
+      <small>{nextHint}</small>
+    </div>
     <small>{gear?'每个部位可穿戴一件，换下的装备自动放回背包。':
       '被动技能在比赛和探险中生效，不占特技位。R 可装 3 个，SR 可装 5 个，SSR 可装 10 个。'}</small>
     <div className="loadout-grid">

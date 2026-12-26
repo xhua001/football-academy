@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Backpack, Check, Coins, Crown, Dumbbell, Flag, Gift, Shield, SkipForward, Swords, Tent, Trophy } from 'lucide-react'
+import { consumables } from '../data/consumables'
 import { trails } from '../data/trails'
-import type { ExpeditionFrame, ExpeditionResult } from '../engine/expedition'
+import type { ExpeditionFrame, ExpeditionResult, TowerMilestoneBonus } from '../engine/expedition'
 import { drawExpedition } from '../renderer/expeditionCanvas'
 import { cash, labels } from './ui'
 import './journey.css'
@@ -9,8 +10,11 @@ import './journey.css'
 type JourneyProps = {
   result: ExpeditionResult
   stage: number
+  towerFloor?: number
+  milestoneBonus?: TowerMilestoneBonus | null
   back: () => void
   openRoster: () => void
+  openWorkshop?: () => void
 }
 const symbols = { mob: Swords, elite: Shield, camp: Tent, chest: Gift, boss: Crown, end: Flag }
 const itemTypes = { gear: '装备', skill: '技能', consumable: '消耗品' }
@@ -101,11 +105,15 @@ function Gains({ points, funds, count }: { points: number; funds: number; count:
   </div>
 }
 
-function Report({ result, stage, back, openRoster }: JourneyProps) {
+function Report({ result, stage, towerFloor, milestoneBonus, back, openRoster, openWorkshop }: JourneyProps) {
   const { won, first, reason, frames, points, funds, loot } = result
   const last = frames[frames.length - 1]
   const Icon = won ? Trophy : Flag
-  const unlock = trails[stage] ? '新路线已解锁 · ' + trails[stage].name : '全部 ' + trails.length + ' 个副本已通关！'
+  const unlock = towerFloor
+    ? `第 ${towerFloor + 1} 层无尽试炼已解锁！`
+    : trails[stage] ? '新路线已解锁 · ' + trails[stage].name : '全部 ' + trails.length + ' 个副本已通关 · 无尽试炼塔已解锁！'
+  const milestoneItemName = milestoneBonus
+    ? consumables.find(c => c.id === milestoneBonus.consumableId)?.name ?? milestoneBonus.consumableId : ''
   return <section className="journey-report">
     <div className="journey-verdict" data-won={won} role="status">
       <Icon/>
@@ -114,6 +122,11 @@ function Report({ result, stage, back, openRoster }: JourneyProps) {
         <small>{won ? first ? unlock : '重游奖励已入库' : reason + '。已保留沿途收获。'}</small>
       </div>
     </div>
+    {milestoneBonus && <div className="notice">
+      <strong>第 {milestoneBonus.floor} 层首破里程碑奖励！</strong>
+      <small>{cash(milestoneBonus.funds)} · 训练点 +{milestoneBonus.trainingPoints} · {milestoneItemName} ×1
+        {milestoneBonus.badge ? ' · 荣誉徽章「试炼征服者」' : ''}</small>
+    </div>}
     <Gains count={loot.length} points={points} funds={funds}/>
     {loot.length > 0 ? <div className="journey-inventory">
       {loot.map((item, index) => <div key={index} data-rarity={item.quality}>
@@ -125,6 +138,7 @@ function Report({ result, stage, back, openRoster }: JourneyProps) {
     </div> : <small>尚未获得物品。试试调整分工或提升球员能力。</small>}
     <div className="journey-actions">
       <button onClick={back}>返回路线</button>
+      {openWorkshop && <button onClick={openWorkshop} className="gold">装备工坊</button>}
       <button onClick={openRoster} className="primary">前往球员</button>
     </div>
   </section>

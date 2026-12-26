@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowLeftRight, Gift, FastForward, Pause, Play, Zap } from 'lucide-react'
+import { ArrowLeftRight, Gift, FastForward, Heart, Pause, Play, Zap } from 'lucide-react'
 import { consumables } from '../data/consumables'
+import { heroines, type HeroineId } from '../data/heroines'
+import { heroineCheers } from '../data/cheerAndAlbum'
 import { expNeed, smartAllocate, statCap } from '../engine/progressionEngine'
-import { activateSpiritBurst, applyHalftimeSupply, computeMatchMvp, resolveKeyMoment, resumeFromHalftime, setMentality, substitute, tickMatch,
-  type FieldPlay, type MatchEvent, type MatchState } from '../engine/matchEngine'
+import {
+  activateHeroineCheer, activateSpiritBurst, applyHalftimeSupply, computeMatchMvp, finishShootoutAuto, matchChemistry,
+  resolveKeyMoment, resolveShootoutKick, resumeFromHalftime, setMentality, substitute, tickMatch,
+  type FieldPlay, type MatchEvent, type MatchState, type ShootoutStyle, type ShootoutZone,
+} from '../engine/matchEngine'
 import { playSfx } from '../engine/audioEngine'
 import type { settleMatchResult } from '../engine/settlement'
 import type { GameState } from '../engine/types'
 import { matchCanvas, opposingForward } from '../renderer/matchCanvas'
-import { CheerCutIn, GoalCutIn, HalftimeDesk, LeaderBanner, MatchBackdrop, MatchComparison, MentalityButtons,
-  PlayerArt, PreMatchBriefing, ResultBanner, Substitutions, TacticalMoment, coachFor, possession } from './MatchOverlays'
+import {
+  CheerCutIn, GoalCutIn, HalftimeDesk, LeaderBanner, MatchBackdrop, MatchComparison,
+  MentalityButtons, PenaltyShootoutModal, PlayerArt, PreMatchBriefing, ResultBanner,
+  Substitutions, TacticalMoment, WeatherBadge, coachFor, possession,
+} from './MatchOverlays'
 import { cash, itemEffect, Modal, percent, playerName, Sound, type Commit, tiers, type SoundProps } from './ui'
 import { LeagueAwards } from './leagueBoard'
 
@@ -33,6 +41,10 @@ function replayLine(m:MatchState,r:Replay) {
   const prefix=(e.side==='away'?'客队':'主队')+' · '
   if(goal(e)) {
     const name=playerName(actor(m,e))
+    if(e.side==='home'&&e.linkName&&e.partnerId) {
+      const partner=m.home.find(p=>p.id===e.partnerId)
+      if(partner)return line(e.minute,`连携配合（${e.linkName}）！${playerName(partner)} 妙传 ${name} 破门！`,'golden')
+    }
     return line(e.minute,prefix+name+(r.review?'的进球经回看确认有效！':e.minute>=85?'在最后时刻破门！':'攻破了对方球门！'),'golden')
   }
   const keeper=e.side==='away'?m.home.find(p=>p.id===m.lineupIds[0])!:m.away[0]
@@ -49,7 +61,10 @@ function readSkip() {
 function StatsBar({match:m,pressure}:{match:MatchState;pressure:number[]}) {
   const s=m.stats, h=possession(m)
   const momentum=pressure.length ? pressure.reduce((sum,n)=>sum+n,0)/pressure.length : .5
+  const links=matchChemistry(m).activeLinks.length
   return <div className="tv-hud">
+    <WeatherBadge weather={m.weather}/>
+    {links>0&&<strong>连携 ×{links}</strong>}
     <span><b>{h}%</b> 控球 <b>{100-h}%</b></span>
     <span><b>{s.homeShots}/{s.homeShotsOnTarget}</b> 射门/射正 <b>{s.awayShots}/{s.awayShotsOnTarget}</b></span>
     <span><b>{s.homeTackles}</b> 抢断 <b>{s.awayTackles}</b></span>
@@ -58,6 +73,8 @@ function StatsBar({match:m,pressure}:{match:MatchState;pressure:number[]}) {
     {m.leaderId&&<strong>领袖威压 -10%</strong>}
     {m.coachTacticActivated&&m.minute<=m.coachTacticUntil&&
       <strong>{coachFor(m).halftimeTactic.name} · 余 {m.coachTacticUntil-m.minute}′</strong>}
+    {m.activeCheer&&m.minute<=m.activeCheer.untilMinute&&
+      <strong>{heroines[m.activeCheer.heroineId].name}声援 · 余 {m.activeCheer.untilMinute-m.minute}′</strong>}
   </div>
 }
 
@@ -72,9 +89,11 @@ function tournamentResult(game:GameState,m:MatchState) {
 }
 
 function Summary({live:{match:m,rewards,opponent,reputationBefore},game,commit,leave}:Pick<Props,'live'|'game'|'commit'|'leave'>) {
-  const {points,funds,item,playerGrowth}=rewards!
+  const {points,funds,item,playerGrowth,fanGain}=rewards!
   const won=m.homeGoals>m.awayGoals
   const scores=m.events.filter(e=>goal(e)||e.type==='shootout')
+  const comboGoals=scores.filter(e=>e.side==='home'&&e.partnerId&&e.linkName)
+  const shotAcc=m.stats.homeShots?Math.round(m.stats.homeShotsOnTarget/m.stats.homeShots*100):0
   const mvp=computeMatchMvp(m)
   const star=m.home.find(p=>p.id===mvp.playerId)!
   const drop=consumables.find(c=>c.id===item)
@@ -86,6 +105,7 @@ function Summary({live:{match:m,rewards,opponent,reputationBefore},game,commit,l
     <div className="tv-columns">
       <section className="tv-card">
         <div className="result-score"><strong>{game.schoolName}</strong><b>{m.homeGoals} ∶ {m.awayGoals}</b><strong>{opponent}</strong></div>
+        {m.shootout?.finished&&<small className="shootout-sub">点球大战 {m.shootout.homeScore} ∶ {m.shootout.awayScore}</small>}
         <h3>{tournamentResult(game,m)}</h3>
         {m.tier==='school_league' && (game.leagueState.rank!==null
           ? <LeagueAwards game={game}/> : <small>赛程中心 → 学校联赛 · 查看进球排名与三奖领跑者</small>)}
@@ -102,10 +122,15 @@ function Summary({live:{match:m,rewards,opponent,reputationBefore},game,commit,l
           </div>
         </div>
         <MatchComparison match={m}/>
-        <small>我方关键回合　{keyMomentSuccesses}/{keyMoments}　{keyMoments?percent(keyMomentSuccesses/keyMoments):'—'}</small>
+        <small>我方关键回合　{keyMomentSuccesses}/{keyMoments}　{keyMoments?percent(keyMomentSuccesses/keyMoments):'—'} · 射正率 {shotAcc}%</small>
+        {(comboGoals.length>0||m.activeCheer)&&<small>
+          {comboGoals.length>0?`连携破门 ×${comboGoals.length}（${comboGoals.map(e=>e.linkName).join('、')}）`:''}
+          {comboGoals.length>0&&m.activeCheer?' · ':''}
+          {m.activeCheer?`本场声援：${heroines[m.activeCheer.heroineId].name}·${heroineCheers[m.activeCheer.heroineId].name}`:''}
+        </small>}
       </section>
       <section className="tv-card">
-        <div className="tv-rewards"><b>经费 +{cash(funds)}</b><b>训练点 +{points}</b><b>人气 +{game.reputation-reputationBefore}</b></div>
+        <div className="tv-rewards"><b>经费 +{cash(funds)}</b><b>训练点 +{points}</b><b>人气 +{game.reputation-reputationBefore}</b>{fanGain>0&&<b>粉丝 +{fanGain}</b>}</div>
         <p className="tv-drop"><Gift/>{drop?drop.name+' ×1 · '+itemEffect(drop):'本场无道具掉落'}</p>
         <h3>出场成长 · {playerGrowth.length} 人</h3>
         <div className="tv-growth">{playerGrowth.map(g=>{
@@ -142,7 +167,9 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
   const [speed,setSpeed] = useState(1)
   const [paused,setPaused] = useState(false)
   const [drawer,setDrawer] = useState(false)
+  const [cheerMenu,setCheerMenu] = useState(false)
   const [cheer,setCheer] = useState(false)
+  const [cheerHeroine,setCheerHeroine] = useState<HeroineId>(heroine)
   const [queue,setQueue] = useState<Replay[]>([])
   const [celebrate,setCelebrate] = useState(false)
   const [lines,setLines] = useState<Line[]>(()=>[line(0,'比赛开始！'),...(m.leaderId?[pressureLine(0)]:[])])
@@ -162,7 +189,9 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
   const leader = m.home.find(p => p.id === m.leaderId)
   const active = m.burstUntil > 0 && m.minute <= m.burstUntil
   const ready = m.spirit >= 100 && !active
-  const blocked = briefing || drawer || m.halftimePaused || !!m.keyMoment || !!rewards || !!replay
+  const shootoutLive = !!(m.shootout && !m.shootout.finished)
+  const cheers = m.availableCheers ?? []
+  const blocked = briefing || drawer || cheerMenu || m.halftimePaused || !!m.keyMoment || shootoutLive || !!rewards || !!replay
   function toggleBrief() {
     try {localStorage.setItem(skipKey,skipBrief?'0':'1')} catch { /* Keep the session preference. */ }
     setSkipBrief(!skipBrief)
@@ -257,7 +286,8 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     if(draft.keyMoment||draft.finished||draft.halftimePaused)setCheer(false)
     if(events.some(e=>e.type==='true_leader'))announce(pressureLine(draft.minute))
     if(events.some(e=>e.type==='burst')) {
-      announce(line(m.minute,'青春燃魂！全队提速，接下来的十五分钟全力出击！','highlight'))
+      const burstEvt=events.find(e=>e.type==='burst')!
+      announce(line(m.minute,burstEvt.text||'青春燃魂！全队提速，接下来的十五分钟全力出击！','highlight'))
       playSfx('special')
       setCheer(true)
     }
@@ -273,9 +303,28 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
       while (!d.finished) {
         if (d.keyMoment) resolveKeyMoment(d,0)
         else if (d.halftimePaused) resumeFromHalftime(d)
+        else if (d.shootout && !d.shootout.finished) finishShootoutAuto(d)
         else tickMatch(d)
       }
     },'skip')
+  }
+
+  function handleShootoutKick(zone: ShootoutZone, style?: ShootoutStyle) {
+    edit(d => {
+      const rec = resolveShootoutKick(d, { zone, style })
+      if (rec.scored && rec.side === 'home') playSfx('goal')
+      else if (rec.saved && rec.side === 'away') playSfx('cheer')
+      else playSfx('kick')
+      announce(line(90, rec.text, rec.scored === (rec.side === 'home') ? 'golden' : 'highlight'))
+    })
+  }
+
+  function handleShootoutAuto() {
+    edit(d => {
+      finishShootoutAuto(d)
+      const last = d.events.at(-1)
+      if (last?.type === 'shootout') announce(line(90, last.text, 'golden'))
+    })
   }
 
   useLayoutEffect(() => {
@@ -373,8 +422,14 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
         disabled={blocked || m.substitutions>=m.maxSubstitutions || !m.benchIds.length} onClick={() => setDrawer(!drawer)}>
         <ArrowLeftRight/>换人 {m.substitutions}/{m.maxSubstitutions}
       </button>
+      <button className={cheers.length && !m.cheerUsed ? 'gold' : 'soft'}
+        disabled={blocked || m.cheerUsed || !cheers.length}
+        title={cheers.length ? '每场限触发 1 次已解锁女主声援技' : '任意女主羁绊达到 Lv.3 后解锁'}
+        onClick={() => setCheerMenu(true)}>
+        <Heart/>{m.cheerUsed ? '声援已用' : cheers.length ? `场边声援 (${cheers.length})` : '声援 Lv.3解锁'}
+      </button>
       <button className={'match-burst' + (ready || active ? ' charged' : '')} disabled={blocked || !ready}
-        onClick={() => edit(activateSpiritBurst)}>
+        onClick={() => { setCheerHeroine(heroine); edit(activateSpiritBurst) }}>
         <Zap/>青春燃魂　{active ? '至 ' + Math.min(90,m.burstUntil) + '′' : Math.floor(m.spirit) + '%'}
         <progress aria-label="燃魂充能" max={100} value={m.spirit}/>
       </button>
@@ -384,10 +439,26 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     {drawer && <Modal title="边线换人 · 比赛暂停" className="sub-drawer" close={()=>setDrawer(false)}>
       <Substitutions match={m} change={change}/>
     </Modal>}
+    {cheerMenu && <Modal title="场边声援 · 每场限用 1 次" className="sub-drawer" close={()=>setCheerMenu(false)}>
+      <div className="cards">{cheers.map(c=>{
+        const def=heroineCheers[c.heroineId]
+        return <article key={c.heroineId} className={'card'+(c.enhanced?' highlight':'')}>
+          <h3>{heroines[c.heroineId].name} · {def.name} <span className="badge">{c.enhanced?'Lv.5 强化':'Lv.3 基础'}</span></h3>
+          <span>{c.enhanced?def.enhancedSummary:def.baseSummary}</span>
+          <button className="gold" onClick={()=>{
+            setCheerHeroine(c.heroineId)
+            setCheerMenu(false)
+            edit(d=>activateHeroineCheer(d,c.heroineId))
+          }}>立即发动声援</button>
+        </article>
+      })}</div>
+    </Modal>}
     {swap && <div className="swap-banner" role="status"><b>↑ {swap.sub}</b><b>↓ {swap.out}</b></div>}
-    {cheer && !drawer && <CheerCutIn heroine={heroine} dismiss={dismissCheer}/>}
+    {cheer && !drawer && <CheerCutIn heroine={cheerHeroine} dismiss={dismissCheer}/>}
     {replay && celebrate && (goal(replay.event)?
-      <GoalCutIn player={actor(m,replay.event)} event={replay.event} move={replay.move}
+      <GoalCutIn player={actor(m,replay.event)}
+        partner={replay.event.partnerId ? m.home.find(p=>p.id===replay.event.partnerId) : undefined}
+        event={replay.event} move={replay.move}
         score={shownScore('home')+' ∶ '+shownScore('away')}
         special={replay.special} review={replay.review} dismiss={finishReplay}/>:
       <ResultBanner save={replay.event.type==='save'} move={replay.move} dismiss={finishReplay}/>)}
@@ -395,6 +466,8 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
       choose={i=>edit(d=>resolveKeyMoment(d,i),i)}/>}
     {!replay && m.halftimePaused && <HalftimeDesk match={m} game={game} opponent={opponent}
       edit={edit} change={change} supply={supply}/>}
+    {!replay && shootoutLive && <PenaltyShootoutModal match={m} homeName={home} opponent={opponent}
+      kick={handleShootoutKick} autoFinish={handleShootoutAuto}/>}
     {summary && <Summary game={game} commit={commit} live={live} leave={leave}/>}
   </section>
 }

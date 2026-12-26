@@ -49,3 +49,80 @@
   .loadout-grid .loadout-slot{padding:.4em .75em}
   .loadout-grid .loadout-empty{min-height:32px}
 }
+
+/* v1.3 Workshop, Resonance, Auto-Equip & Codex */
+.loadout-actions{margin:.2em 0}
+.resonance-box{
+  display:flex;flex-direction:column;gap:5px;padding:.65em .85em;border-radius:12px;
+  background:linear-gradient(120deg,#f1fcf8,#eef7ff);border:1px solid #bfe6de;
+}
+.resonance-title{display:inline-flex;align-items:center;gap:.35em;font-weight:800;color:#056356;font-size:.92rem}
+.resonance-pill{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:.82rem;font-weight:800;
+  background:var(--wash);color:var(--stamp);border:1px solid var(--halo);
+}
+.workshop-sheet .workshop-meta{display:inline-flex;align-items:center;gap:.35em;font-weight:800;white-space:nowrap}
+.workshop-section h3{display:flex;align-items:center;gap:.45em}
+.workshop-bar{justify-content:space-between}
+.workshop-check{display:inline-flex;align-items:center;gap:.45em;font-size:.9rem;font-weight:600;cursor:pointer}
+.workshop-check input{min-height:auto;width:17px;height:17px;accent-color:#087dac}
+.workshop-grid,.sell-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+.craft-row,.sell-row{
+  display:flex;flex-direction:column;gap:8px;padding:.75em .9em;border-radius:13px;
+  background:linear-gradient(115deg,var(--wash),#fff);border:1px solid var(--halo);
+}
+.craft-pair{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.craft-pair>div{min-width:0;flex:1}
+.craft-arrow{flex:none;color:var(--stamp)}
+.craft-row em,.sell-row em,.forge-slot em,.forge-reveal em,.codex-card em{
+  display:inline-block;white-space:nowrap;font:900 11px/1.25 system-ui,sans-serif;letter-spacing:.02em;
+  padding:0 4px;border-radius:5px;background:var(--stamp);color:#fff;margin-right:.4em;vertical-align:middle;
+}
+.new-pill{
+  display:inline-block;padding:1px 7px;border-radius:999px;font-size:.76rem;font-weight:900;
+  background:#ff5d73;color:#fff;letter-spacing:.03em;
+}
+.forge-reveal{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:.85em 1.05em;border-radius:14px;
+  background:linear-gradient(120deg,var(--wash),#fff);border:2px solid var(--halo);
+  box-shadow:0 4px 16px #1248691a;animation:rise .22s ease-out;
+}
+.forge-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.forge-slot{
+  flex-direction:column;align-items:flex-start;justify-content:center;padding:.65em .8em;min-height:60px;
+  background:linear-gradient(115deg,var(--wash),#fff);border:1.5px solid var(--halo);text-align:left;
+}
+.forge-slot-empty{min-height:60px}
+.auto-summary{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+.auto-summary>div{
+  padding:.65em .9em;border-radius:12px;background:#f2fafc;border:1px solid #cbe6ed;
+}
+.auto-summary strong{display:flex;align-items:center;gap:.35em;font-size:1.12rem;color:#0f4562}
+.gain{color:#007c69;font-weight:800}
+.auto-preview-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:7px;
+  max-height:240px;overflow:auto;padding-right:2px;
+}
+.auto-preview-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:.45em .7em;
+  border-radius:10px;background:#f7fbfd;border:1px solid #d5e9ef;font-size:.9rem;
+}
+.auto-preview-row b{color:#087dac;margin-right:4px}
+.auto-preview-row strong{white-space:nowrap}
+.milestone-grid{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.codex-stat-group{display:flex;flex-direction:column;gap:6px}
+.codex-stat-head{font-weight:800;color:#125470}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px}
+.codex-card{
+  display:flex;flex-direction:column;gap:3px;padding:.65em .75em;border-radius:12px;
+  background:linear-gradient(115deg,var(--wash),#fff);border:1px solid var(--halo);
+}
+.codex-card[data-unlocked="false"]{
+  background:#f3f7fa;border-color:#d4e2ea;opacity:.62;filter:grayscale(.45);
+}
+@media(max-width:540px){
+  .forge-tray,.auto-summary{grid-template-columns:1fr}
+  .craft-pair{flex-direction:column;align-items:flex-start}
+}

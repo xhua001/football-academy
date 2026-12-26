@@ -1,6 +1,6 @@
 import { consumables } from '../data/consumables'
 import { trails, type Trail } from '../data/trails'
-import { equippedPlayer, pickLoot, type ItemDefinition } from './loadout'
+import { equippedPlayer, pickLoot, recordDiscovered, type ItemDefinition } from './loadout'
 import { available } from './protagonist'
 import type { GameState, Player, Rng } from './types'
 
@@ -208,6 +208,7 @@ export function runExpedition(s: GameState, stage: number, expectedRuns: number,
   for (const item of result.loot) {
     const bag = item.kind === 'consumable' ? s.consumables : s.inventory
     bag[item.id] = (bag[item.id] ?? 0) + 1
+    if (item.kind !== 'consumable') recordDiscovered(s, item.id)
   }
   s.funds += result.funds
   s.trainingPoints += result.points
@@ -217,4 +218,106 @@ export function runExpedition(s: GameState, stage: number, expectedRuns: number,
   if (ids) progress.partyIds = ids.slice()
   else delete progress.partyIds
   return result
+}
+
+const towerTraits: readonly Trail['trait'][] = ['猛攻', '坚甲', '疾行', '复苏']
+
+export function towerUnlocked(s: GameState) {
+  return s.expedition.cleared >= trails.length
+}
+
+export interface TowerTrail extends Trail {
+  floor: number
+  visualStage: number
+}
+
+export function towerTrailForFloor(floor: number): TowerTrail {
+  const visualStage = ((floor - 1) % trails.length) + 1
+  const base = trails[visualStage - 1]
+  const trait = towerTraits[(floor - 1) % towerTraits.length]
+  const chance = Math.min(90, 65 + Math.floor((floor - 1) * 1.5))
+  return {
+    name: `无尽试炼 · 第 ${floor} 层`,
+    recommended: 108 + (floor - 1) * 4,
+    foes: [`试炼${base.foes[0]}`, `试炼${base.foes[1]}`, `第${floor}层·${base.foes[2]}`],
+    trait,
+    first: 'SSR',
+    common: 'SR',
+    rare: 'SSR',
+    chance,
+    floor,
+    visualStage,
+  }
+}
+
+export interface TowerMilestoneBonus {
+  floor: number
+  funds: number
+  trainingPoints: number
+  consumableId: 'feast_sr' | 'feast_ssr'
+  badge?: string
+}
+
+export function towerMilestoneReward(floor: number): TowerMilestoneBonus | null {
+  if (!Number.isInteger(floor) || floor < 5 || floor % 5 !== 0) return null
+  return {
+    floor,
+    funds: 20000 + floor * 2500,
+    trainingPoints: 40 + floor * 4,
+    consumableId: floor % 10 === 0 ? 'feast_ssr' : 'feast_sr',
+    badge: floor === 10 ? 'tower_conqueror' : undefined,
+  }
+}
+
+export interface TowerExpeditionResult extends ExpeditionResult {
+  floor: number
+  visualStage: number
+  milestoneBonus: TowerMilestoneBonus | null
+}
+
+export function runTowerExpedition(
+  s: GameState,
+  floor: number,
+  expectedRuns: number,
+  rng: Rng = Math.random,
+  ids?: string[],
+): TowerExpeditionResult {
+  if (s.completed || s.actionPoints < 1) throw new Error('已毕业或行动点不足')
+  const progress = s.expedition
+  if (expectedRuns !== progress.runs) throw new Error('该次探险已结算')
+  if (!towerUnlocked(s)) throw new Error('请先通关全部 12 条户外探险路线')
+  const best = progress.towerBest ?? 0
+  if (!Number.isInteger(floor) || floor < 1 || floor > best + 1) {
+    throw new Error('请先突破前一层试炼塔')
+  }
+  const party = expeditionParty(s, ids)
+  if (!party) throw new Error('请选择五名不同且可出场的首发队员')
+  const trail = towerTrailForFloor(floor)
+  const isNewBest = floor > best
+  const result = explore(party, trail, trails.length + floor, isNewBest, rng)
+  for (const item of result.loot) {
+    const bag = item.kind === 'consumable' ? s.consumables : s.inventory
+    bag[item.id] = (bag[item.id] ?? 0) + 1
+    if (item.kind !== 'consumable') recordDiscovered(s, item.id)
+  }
+  s.funds += result.funds
+  s.trainingPoints += result.points
+  s.actionPoints--
+  progress.runs++
+  let milestoneBonus: TowerMilestoneBonus | null = null
+  if (result.won && isNewBest) {
+    progress.towerBest = floor
+    milestoneBonus = towerMilestoneReward(floor)
+    if (milestoneBonus) {
+      s.funds += milestoneBonus.funds
+      s.trainingPoints += milestoneBonus.trainingPoints
+      s.consumables[milestoneBonus.consumableId] = (s.consumables[milestoneBonus.consumableId] ?? 0) + 1
+      if (milestoneBonus.badge && !s.badges.includes(milestoneBonus.badge)) {
+        s.badges.push(milestoneBonus.badge)
+      }
+    }
+  }
+  if (ids) progress.partyIds = ids.slice()
+  else delete progress.partyIds
+  return { ...result, floor, visualStage: trail.visualStage, milestoneBonus }
 }

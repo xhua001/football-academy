@@ -1,0 +1,2 @@
+fd20ac9d352efb171b3ad6afc25bdd9a8ca334f0b97f83d8d7131062dcfd0703  FootballAcademy-v1.8.0-Windows.exe
+db6f6af8d6d83c2ad9c87f54a224cf2adb87cbb52b36076bf62724db23785f48  FootballAcademy-v1.8.0-Android.apk

@@ -10,7 +10,7 @@ import type { GameState, Player, Rng, Stat } from './types'
 export { rollDrop } from '../data/consumables'
 
 export const expNeed = (level: number) => 60 + (level - 1) * 35
-export const statCap = (player: Player) => player.quality === 'SSR' ? 120 : 100
+export const statCap = (player: Player) => (player.quality === 'SSR' ? 120 : 100) + (player.awakening ? 5 : 0)
 const pointsPerLevel = { R: 3, SR: 5, SSR: 8 }
 
 export function gainExp(player: Player, amount: number) {

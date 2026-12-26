@@ -2,14 +2,23 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.2.0 · 五人探险
+## 下载 v1.8.0 · 全量玩法大拓展
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 30.98 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.2.0/FootballAcademy-v1.2.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 33.98 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.2.0/FootballAcademy-v1.2.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
+| Windows | [**下载 EXE · 31.04 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 34.04 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
 
-[中文更新说明与 SHA-256 校验值](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [升级与存档](#升级与存档) · [旧版 v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
+[中文更新说明与 SHA-256 校验值](https://github.com/xhua001/football-academy/releases/tag/v1.8.0) · [升级与存档](#升级与存档) · [旧版 v1.2.0](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [旧版 v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
+
+## v1.3.0 – v1.8.0 核心新增玩法
+
+- **v1.3 装备工坊与共鸣配装**：0 AP 三合一定向/随机锻造、一键批量升阶、多余装备出售、三件套与技能品质共鸣、全队一键配装及 27 件装备图鉴里程碑。
+- **v1.4 战术化学反应与赛场深化**：8 组战术连携与并肩默契连线、场上职责（队长/点球手/定位球手）、4 种实时球场天气特效及淘汰赛交互式点球大战。
+- **v1.5 校园动态事件与赛季委托板**：24 个校园日常分支事件（0 AP 不阻塞）、12 项年度委托与 8 项生涯里程碑奖励。
+- **v1.6 球探特招、特技研修与无尽试炼塔**：三档位置定向球探（3 选 1）、常规特技研修替换、通关 12 条路线解锁无尽试炼塔与每 5 层首通里程碑。
+- **v1.7 深度养成、竞技荣誉与粉丝经营**：国庆/寒假/五一/暑假特训合宿营、球员副位置转职、Lv.12+ 王牌潜能觉醒；宿敌赛前情报侦察、全队赛季个人数据榜与年度四大个人奖项；社团粉丝分红、校园粉丝活动与毕业名宿墙返校指导（支持二周目继承）。
+- **v1.8 女主赛场声援、阵容预设与交流杯理疗**：5 位女主 Lv.3/Lv.5 专属场边声援技、青春大事记回忆相册、3 套战术阵容预设一键切换、赛后数据复盘增强、寒暑假 4 队迷你交流杯以及伤病定向理疗与考前一对一补习。
 
 ## 组一支五人小队，挑战 12 条路线
 

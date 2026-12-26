@@ -1,9 +1,11 @@
 import {useState} from 'react'
-import {Heart, MessageCircle, CalendarDays, ChevronRight} from 'lucide-react'
+import {Heart, MessageCircle, CalendarDays, ChevronRight, ClipboardList, Sparkles} from 'lucide-react'
 import {characterSources} from '../data/assetManifest'
 import {difficulties} from '../data/difficulties'
 import {getCampusBonuses} from '../engine/campusEngine'
+import {findCampusEvent} from '../engine/campusEventsEngine'
 import {passiveBonuses} from '../engine/heroineEngine'
+import {evaluateMissions} from '../engine/missionEngine'
 import {nextMilestone} from '../engine/seasonEngine'
 import type {GameState} from '../engine/types'
 import {calendar,weeklyAP} from '../data/calendar'
@@ -34,8 +36,8 @@ export function HealthCapsules({game:g,inspect}:HealthProps){
     </button>)}</div>
 }
 
-export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect}: Omit<PlayProps,'close'> & HealthProps & {
-  invite:()=>void; lineup:()=>void; schedule:()=>void
+export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,openEvent,openMissions}: Omit<PlayProps,'close'> & HealthProps & {
+  invite:()=>void; lineup:()=>void; schedule:()=>void; openEvent:()=>void; openMissions:()=>void
 }) {
   const [line,setLine]=useState(0)
   const id=g.selectedHeroineId, h=heroines[id], pending=g.pendingMatch
@@ -43,6 +45,8 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect}: O
   const milestone=nextMilestone(g)
   const season=Math.floor(month%12/3)
   const scene=g.actionPoints===0?'night':g.actionPoints===1?'sunset':['club','campus','roof','pitch'][season]
+  const activeEvent=g.activeCampusEvent?findCampusEvent(g.activeCampusEvent.eventId):undefined
+  const claimableMissions=evaluateMissions(g).claimableCount
   return <section className="gal">
     <Backdrop scene={scene}/>
     <button className="heroine" aria-label={'和'+h.name+'说话'} onClick={()=>setLine((line+1)%4)}>
@@ -53,8 +57,14 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect}: O
       <h2>第 <em>{String(g.week).padStart(2,'0')}</em> 周</h2>
       <div className="ap">行动力 <span>{Array.from({length:weeklyAP},(_,i)=><i key={i} className={i<g.actionPoints?'lit':''}/>)}</span> {g.actionPoints}/{weeklyAP} AP</div>
       <p>{events.join(' · ')||'日常训练'}</p>
+      {activeEvent&&<button className="event-alert" onClick={openEvent}>
+        <Sparkles/><span>本周突发 · {activeEvent.title}</span><b>0 AP</b>
+      </button>}
       {milestone&&<button className="milestone" onClick={schedule}>{milestone.weeksAway} 周后 · {milestone.label}</button>}
       <HealthCapsules game={g} inspect={inspect}/>
+      <button className={claimableMissions?'gold':'soft'} onClick={openMissions}>
+        <ClipboardList/>赛季委托{claimableMissions>0?` · 可领 ${claimableMissions}`:''}<ChevronRight/>
+      </button>
       <button className={pending?'gold':'soft'} onClick={pending?lineup:schedule}>
         {pending ? tiers[pending.tier]+' · 对阵 '+rivalName(pending.rivalId) : g.playedThisWeek?'本周已完赛':'预约练习赛'}<ChevronRight/>
       </button>

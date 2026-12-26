@@ -1,6 +1,30 @@
 import type {Quality,Stat} from './players'
 
 export const gearSlots = ['战靴','护具','腕带']
+export const itemSellPrice: Record<Quality, number> = { R: 400, SR: 1200, SSR: 3500 }
+export const gearSetBonuses: Record<Quality, { name: string; allStatBonus: number; staminaSaveRate: number }> = {
+  R: { name: '校队三件套', allStatBonus: 1, staminaSaveRate: 0 },
+  SR: { name: '精英三件套', allStatBonus: 2, staminaSaveRate: 0 },
+  SSR: { name: '冠军三件套', allStatBonus: 4, staminaSaveRate: 0.08 },
+}
+export const skillMasteryBonuses = { 2: 2, 3: 5 } as const
+
+export interface ItemMilestone {
+  count: number
+  title: string
+  funds: number
+  trainingPoints: number
+  consumables?: Record<string, number>
+  badge?: string
+}
+
+export const itemMilestones: ItemMilestone[] = [
+  { count: 9, title: '初识装配', funds: 8000, trainingPoints: 25 },
+  { count: 18, title: '战术军械库', funds: 20000, trainingPoints: 60, consumables: { recovery: 3 } },
+  { count: 24, title: '冠军级收藏', funds: 45000, trainingPoints: 120, consumables: { feast_sr: 1 } },
+  { count: 27, title: '全图鉴收藏家', funds: 100000, trainingPoints: 200, consumables: { feast_ssr: 1 }, badge: 'item_master' },
+]
+
 export interface ItemDefinition {
   id:string
   name:string

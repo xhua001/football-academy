@@ -6,6 +6,7 @@ import {formations} from '../data/formations'
 import {makePlayer,mapStats,priorities} from '../data/players'
 import {traitStats} from '../data/traits'
 import {createHeroines} from './heroineEngine'
+import {autoAssignMatchRoles} from './tacticsEngine'
 import {newLeague} from './tournaments'
 import type {Difficulty,FormationId,GameState,Player,Position,Stats,Legacy} from './types'
 
@@ -24,7 +25,7 @@ export function createProtagonist(name:string,position:Position):Player{
  return player
 }
 export function effectiveStats(p:Player,position:Position):Stats{
- const fit=p.allPositionMastery||p.position===position?1:position==='GK'||p.position==='GK'?.55:.8
+ const fit=p.allPositionMastery||p.position===position||p.secondaryPosition===position?1:position==='GK'||p.position==='GK'?.55:.8
  const fatigue=1-Math.max(0,p.fatigue-50)*.006
  const stats=equippedPlayer(p).stats
  return mapStats(k=>Math.round(stats[k]*fit*fatigue*(p.traits.some(t=>traitStats[t]===k)?1.05:1)))
@@ -39,7 +40,7 @@ export function validateLineup(s:GameState){
  ids.forEach((id,i)=>{
  const p=s.roster.find(p=>p.id===id)
  if(!p||!available(p))errors.push(id+' 暂不可出场')
- else if(slots?.[i]&&!p.allPositionMastery&&p.position!==slots[i].position)warnings.push(p.name+' 位置错配')
+ else if(slots?.[i]&&!p.allPositionMastery&&p.position!==slots[i].position&&p.secondaryPosition!==slots[i].position)warnings.push(p.name+' 位置错配')
  })
  return {valid:!errors.length,errors,warnings}
 }
@@ -93,7 +94,13 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  return p
  })]
  const state:GameState={
- scheduledPractices:[],inventory:starterInventory(),expedition:{cleared:0,runs:0},
+ scheduledPractices:[],inventory:starterInventory(),discoveredItems:Object.keys(starterInventory()),claimedItemMilestones:[],chemistryPairs:{},
+ activeCampusEvent:null,eventTracker:{lastEventWeek:0,recentIds:[],resolvedCount:0},missionState:{yearlyWins:0,yearlyExamPassed:false,claimedIds:[]},
+ pendingScoutOffer:null,
+ campTracker:{completedWindows:[]},rivalIntel:{},rivalRecords:{},seasonStats:{},awardHistory:[],
+ clubCulture:{fans:0,heat:0,lastActivityWeek:0,lastAlumniWeek:0,alumniWall:(legacy?.alumniWall??[]).slice(0,12).map(a=>({...a}))},
+ youthAlbum:[],lineupPresets:[null,null,null],miniCupCompleted:[],
+ expedition:{cleared:0,runs:0},
  hiredCoachIds:[defaultCoach.id],activeCoachId:defaultCoach.id,
  version:'1.0',schoolName:schoolName.trim()||'青禾中学',difficulty,year:1,week:1,actionPoints:weeklyAP,trainingPoints:30,funds:config.funds+(legacy?.funds??0),reputation:0,
  activeView:'galgame',selectedHeroineId:'lin_qingxia',formation:'4-4-2',lineupIds:[],benchIds:[],roster,
@@ -102,5 +109,6 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  pendingMatch:null,pendingRecruit:null,clearedRivalIds:[],unlockedEndings:legacy?.unlockedEndings.slice()??[],unlockedCGs:legacy?.unlockedCGs.slice()??[],trophies:[],leaguePodium:false,graduationChoice:null,
  completed:false,playedThisWeek:false,badges:legacy?.badges.slice()??[],graduationScore:0,legacy:null,endings:null}
  autoBestLineup(state)
+ state.matchRoles=autoAssignMatchRoles(state.roster,state.lineupIds)
  return state
 }

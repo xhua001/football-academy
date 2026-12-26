@@ -1,8 +1,10 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
-import {Crosshair,Minus,Plus,Hammer,Move,ArrowUp,Trash2} from 'lucide-react'
+import {Crosshair,Minus,Plus,Hammer,Move,ArrowUp,Trash2,ClipboardList,Sparkles} from 'lucide-react'
 import {demolishFacility,detectActiveCombos,facilityDefinition,moveFacility,occupiedCells,purchaseFacility,upgradeFacility} from '../engine/campusEngine'
+import {findCampusEvent} from '../engine/campusEventsEngine'
 import {combos,type Combo} from '../data/combos'
 import {weeklyBudget} from '../engine/managementEngine'
+import {evaluateMissions} from '../engine/missionEngine'
 import {HealthCapsules,type HealthProps} from './GalgameHubView'
 import {passiveBonuses} from '../engine/heroineEngine'
 import type {Point} from '../engine/campusPathfinding'
@@ -10,7 +12,9 @@ import {createCampus,placement,type Preview} from '../renderer/isoCampusCanvas'
 import {CampusBuildModal,describeBonus} from './CampusBuildModal'
 import {cash,playerName,percent,type PlayProps} from './ui'
 
-export function CampusView({game:g,commit,inspect}:Omit<PlayProps,'close'> & HealthProps){
+export function CampusView({game:g,commit,inspect,openEvent,openMissions}:Omit<PlayProps,'close'> & HealthProps & {
+  openEvent?:()=>void; openMissions?:()=>void
+}){
   const canvas=useRef<HTMLCanvasElement>(null)
   const renderer=useRef<ReturnType<typeof createCampus>>()
   const [overview,setOverview]=useState(false)
@@ -19,6 +23,8 @@ export function CampusView({game:g,commit,inspect}:Omit<PlayProps,'close'> & Hea
   const player=g.roster.find(p=>p.id===walker)
   const {bill,campus,weeksLeft}=weeklyBudget(g)
   const net=bill.income-bill.upkeep-bill.coachSalary
+  const activeEvent=g.activeCampusEvent?findCampusEvent(g.activeCampusEvent.eventId):undefined
+  const claimableMissions=evaluateMissions(g).claimableCount
   useEffect(()=>{
     if(!banner.length)return
     const timer=window.setTimeout(()=>setBanner([]),2500)
@@ -92,6 +98,8 @@ export function CampusView({game:g,commit,inspect}:Omit<PlayProps,'close'> & Hea
   return <section className="campus">
     <div className="row map-head">
       <button className="soft overview-toggle" aria-expanded={overview} onClick={()=>{setWalker(undefined);setOverview(!overview)}}>校园总览 {overview?'−':'+'}</button>
+      {activeEvent&&openEvent&&<button className="event-alert compact" onClick={openEvent}><Sparkles/>突发事件</button>}
+      {openMissions&&<button className={claimableMissions?'gold':'soft'} onClick={openMissions}><ClipboardList/>委托{claimableMissions>0?` (${claimableMissions})`:''}</button>}
       <div className="combo-list">{active.length?active.map(c=><span className="badge gold" key={c.id}>{c.name}</span>):'12 × 12　点击设施进行管理'}</div>
       <button aria-label="缩小" onClick={()=>renderer.current?.zoomBy(.85)}><Minus/></button>{percent(zoom)}
       <button aria-label="放大" onClick={()=>renderer.current?.zoomBy(1.18)}><Plus/></button>

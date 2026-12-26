@@ -2,6 +2,7 @@ import {
   bondThresholds, endings, heroineEvents, heroineIds, heroines,
   type BondLevel, type Festival, type HeroineId,
 } from '../data/heroines';
+import { recordAlbumMemory } from './cheerAndAlbumEngine';
 import type { GameState, HeroineState } from './types';
 
 export function createHeroines(): Record<HeroineId, HeroineState> {
@@ -22,7 +23,17 @@ export function gainAffection(state: GameState, id: HeroineId, amount: number) {
   h.bondLevel = bondLevel(h.affection);
   if (h.bondLevel === 5) {
     h.unlockedCG = true;
-    if (!state.unlockedCGs.includes(id)) state.unlockedCGs.push(id);
+    if (!state.unlockedCGs.includes(id)) {
+      state.unlockedCGs.push(id);
+      recordAlbumMemory(state, {
+        id: `bond-${id}`,
+        year: state.year,
+        week: state.week,
+        title: `${heroines[id].name} · 羁绊约定`,
+        detail: `第 ${state.year} 学年第 ${state.week} 周，与${heroines[id].name}达成最高羁绊约定。`,
+        category: 'bond',
+      });
+    }
   }
   return h.bondLevel;
 }

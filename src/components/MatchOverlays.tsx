@@ -1,16 +1,29 @@
 import { useEffect, useState } from 'react'
+import { CloudRain, FastForward, Link2, Moon, Sparkles, Sun, Wind } from 'lucide-react'
 import { assetManifest, assetSources, characterSources, v2Assets } from '../data/assetManifest'
 import { defaultCoach, findCoach } from '../data/coaches'
 import { consumables } from '../data/consumables'
 import { formations, type FormationId } from '../data/formations'
 import { passiveBonuses } from '../engine/heroineEngine'
 import { heroines } from '../data/heroines'
-import { activateCoachHalftimeTactic, effectiveLineup, previewKeyMoment, resumeFromHalftime,
-  setMatchFormation, setMentality, type Mentality, type MatchEvent, type MatchState } from '../engine/matchEngine'
+import {
+  activateCoachHalftimeTactic, effectiveLineup, matchChemistry, previewKeyMoment,
+  previewShootoutKick, resumeFromHalftime, setMatchFormation, setMentality, weatherProfiles,
+  type MatchEvent, type MatchState, type MatchWeather, type Mentality, type ShootoutStyle, type ShootoutZone,
+} from '../engine/matchEngine'
 import type { GameState, HeroineId, Player, Position } from '../engine/types'
 import { opposingForward } from '../renderer/matchCanvas'
 import { ArtImage } from '../renderer/ArtImage'
 import { Modal, Tabs, percent, playerName, rating, tiers, useOverlay } from './ui'
+
+const weatherIcons = { sunny: Sun, rainy: CloudRain, windy: Wind, night: Moon }
+export function WeatherBadge({ weather }: { weather: MatchWeather }) {
+  const Icon = weatherIcons[weather]
+  const cfg = weatherProfiles[weather]
+  return <span className={'weather-pill weather-' + weather} title={cfg.description}>
+    <Icon/> {cfg.name}
+  </span>
+}
 
 const moments = {
   one_on_one: '单刀赴会', free_kick: '禁区前沿任意球', penalty: '点球决胜',
@@ -36,22 +49,23 @@ export function LeaderBanner({player}: {player: Player}) {
   </div>
 }
 
-export function GoalCutIn({event, player, special, review, move, score, dismiss}: {
-  event: MatchEvent; player: Player; special: boolean; review: boolean; move?: string; score: string; dismiss: () => void
+export function GoalCutIn({event, player, partner, special, review, move, score, dismiss}: {
+  event: MatchEvent; player: Player; partner?: Player; special: boolean; review: boolean; move?: string; score: string; dismiss: () => void
 }) {
   const button = useOverlay<HTMLButtonElement>()
   useEffect(() => {
     const timer = window.setTimeout(dismiss, 1800)
     return () => window.clearTimeout(timer)
   }, [dismiss])
+  const combo = !!(event.linkName && partner)
   return <button ref={button} className={'match-cut goal-cut ' + (special ? 'finisher' : event.side)}
     onClick={dismiss} onKeyDown={e => {if (e.key === 'Escape') dismiss()}}>
     <ArtImage className="cutin-bg" sources={assetSources(v2Assets.matchCutin, assetManifest.backgrounds.night)}/>
     <span className="match-slash"/>
     <PlayerArt player={player}/>
     <span className="match-caption">
-      <span>{event.minute}′　{review ? '回看确认' : event.side === 'home' ? '主队' : '客队'} · {playerName(player)}</span>
-      <strong>{special ? '进球机器 · 必杀破门!' : 'GOAL!'}</strong>
+      <span>{event.minute}′　{review ? '回看确认' : combo ? `连携配合 · ${event.linkName}` : event.side === 'home' ? '主队' : '客队'} · {combo ? `${playerName(partner!)} 妙传 ${playerName(player)}` : playerName(player)}</span>
+      <strong>{special ? '进球机器 · 必杀破门!' : combo ? '连携破门!' : 'GOAL!'}</strong>
       <span className="cut-score">{move && move+' · '}{score}</span>
       <span>点击跳过</span>
     </span>
@@ -166,11 +180,18 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
   const labels=['进攻','中场','防守']
   const threat=away.reduce((a,b)=>a.stats.shooting>b.stats.shooting?a:b)
   const round=game.pendingMatch?.round
+  const weatherCfg=weatherProfiles[m.weather]
+  const chem=matchChemistry(m)
+  const roleName=(id?:string)=>{
+    const p=m.home.find(t=>t.id===id)
+    return p?playerName(p):'自动'
+  }
   return <Modal className="tv-sheet tv-brief" title="赛前简报" tools={<CoachBadge match={m}/>}>
     <MatchBackdrop/>
     <div className="brief-title">
       <ArtImage sources={assetSources(v2Assets.tournamentBadges[m.tier],assetManifest.ui.trophy)}/>
       {tiers[m.tier]} {m.tier!=='practice' && round ? '第 '+round+' 轮':''}
+      <WeatherBadge weather={m.weather}/>
     </div>
     <div className="tv-card">
       <div className="result-score">
@@ -179,6 +200,25 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
         <strong>{opponent}<small>客场　4-4-2</small></strong>
       </div>
       {labels.map((label,i)=><Compare key={label} label={label} home={ours[i]} away={theirs[i]}/>)}
+      <div className="brief-tactics">
+        <div><strong>天气 · {weatherCfg.name}</strong><small>{weatherCfg.description}</small></div>
+        <div>
+          <strong><Link2/> 战术连携（{chem.activeLinks.length}）</strong>
+          <small>{chem.activeLinks.length?chem.activeLinks.map(l=>`${l.def.name}（${l.def.summary}）`).join(' · '):'未激活团队连携'}
+            {chem.strongestPair?` · 最高默契：${chem.strongestPair.tier.name}（${chem.strongestPair.matches}场）`:''}</small>
+        </div>
+        <div>
+          <strong>赛场职责</strong>
+          <small>队长：{roleName(m.matchRoles.captainId)} · 点球手：{roleName(m.matchRoles.penaltyTakerId)} · 定位球：{roleName(m.matchRoles.setPieceTakerId)}</small>
+        </div>
+        <div>
+          <strong>赛前情报</strong>
+          <small>{m.intelCounter
+            ? `已侦察：推荐心态「${({attack:'全力进攻',balanced:'攻守平衡',defend:'防守反击'} as const)[m.intelCounter]}」，心态一致时触发情报克制（转化 +4% · 压制 +3% · 控球 +2%）`
+            : '未侦察该对手，可在「部室经营 · 荣誉与情报」中派出情报员'}
+            {(m.fanKeyMomentBonus??0)>0?` · 主场助威：关键时刻 +${Math.round((m.fanKeyMomentBonus??0)*100)}%`:''}</small>
+        </div>
+      </div>
       <small>进攻看射门与速度，中场看传控，防守看防守与守门。客队已计入难度系数。</small>
       {passiveBonuses(game).scouting && <p>白若溪 · 提防{playerName(threat)}的射门，对方{labels[theirs.indexOf(Math.min(...theirs))]}相对薄弱。</p>}
     </div>
@@ -191,7 +231,7 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
 
 const member=(m:MatchState,id:string)=>m.home.find(p=>p.id===id)!
 const energy=(m:MatchState,p:Player)=>Math.max(0,Math.round(100-p.fatigue-m.fatigue[p.id]))
-const fits=(p:Player,pos:Position)=>p.allPositionMastery||p.position===pos
+const fits=(p:Player,pos:Position)=>p.allPositionMastery||p.position===pos||p.secondaryPosition===pos
 const slotAt=(m:MatchState,id:string)=>formations[m.formation].slots[m.lineupIds.indexOf(id)]?.position
 
 function Energy({match,player}:{match:MatchState;player:Player}) {
@@ -326,5 +366,103 @@ export function HalftimeDesk({match:m,game,opponent,edit,change,supply}:{
         {tab==='supply'&&<Supplies match={m} game={game} supply={supply}/>}
       </section>
     </div>
+  </Modal>
+}
+
+export function PenaltyShootoutModal({match, homeName, opponent, kick, autoFinish}: {
+  match: MatchState
+  homeName: string
+  opponent: string
+  kick: (zone: ShootoutZone, style?: ShootoutStyle) => void
+  autoFinish: () => void
+}) {
+  const [style, setStyle] = useState<ShootoutStyle>('placed')
+  const so = match.shootout!
+  const preview = previewShootoutKick(match)
+  const totalSlots = Math.max(5, so.homeKicks.length, so.awayKicks.length, so.round)
+  const slots = Array.from({ length: totalSlots }, (_, i) => i)
+  const zones: Array<[ShootoutZone, string]> = [['left', '左路死角'], ['center', '中路直攻'], ['right', '右路死角']]
+  const saveZones: Array<[ShootoutZone, string]> = [['left', '飞扑左路'], ['center', '稳守中路'], ['right', '飞扑右路']]
+
+  return <Modal
+    className="tv-sheet shootout-modal"
+    title={so.suddenDeath ? `点球大战 · 突然死亡第 ${so.round} 轮` : `点球大战 · 第 ${so.round} / 5 轮`}
+    tools={<button className="soft" onClick={autoFinish}><FastForward/>一键快进结算</button>}
+  >
+    <MatchBackdrop stadium/>
+    <div className="tv-card shootout-board">
+      <div className="result-score">
+        <strong>{homeName}</strong>
+        <b>{so.homeScore} ∶ {so.awayScore}</b>
+        <strong>{opponent}</strong>
+      </div>
+      <div className="shootout-lamps">
+        <div className="lamp-row">
+          <span>{homeName}</span>
+          <div>{slots.map(i => {
+            const r = so.homeKicks[i]
+            return <i key={i} className={r ? (r.scored ? 'hit' : 'miss') : 'wait'} title={r?.text}>
+              {r ? (r.scored ? '●' : '✕') : '○'}
+            </i>
+          })}</div>
+        </div>
+        <div className="lamp-row">
+          <span>{opponent}</span>
+          <div>{slots.map(i => {
+            const r = so.awayKicks[i]
+            return <i key={i} className={r ? (r.scored ? 'hit' : 'miss') : 'wait'} title={r?.text}>
+              {r ? (r.scored ? '●' : '✕') : '○'}
+            </i>
+          })}</div>
+        </div>
+      </div>
+      {so.lastKick && <div className={'shootout-last ' + (so.lastKick.scored === (so.lastKick.side === 'home') ? 'good' : 'bad')} role="status">
+        {so.lastKick.text}
+      </div>}
+    </div>
+
+    {preview && <div className="tv-card shootout-duel">
+      <div className="row wrap shootout-actors">
+        <div className="duel-face">
+          <PlayerArt player={preview.turn === 'home' ? preview.kicker : preview.keeper}/>
+          <strong>{preview.turn === 'home' ? '主罚 · ' + playerName(preview.kicker) : '守门 · ' + playerName(preview.keeper)}</strong>
+          <b>{preview.turn === 'home' ? `射门 ${preview.kicker.stats.shooting} · 体能 ${preview.kicker.stats.stamina}` : `守门 ${preview.keeper.stats.gk}`}</b>
+          {preview.isSpecialist && <span className="badge"><Sparkles/> 点球主罚手 +6%</span>}
+        </div>
+        <div className="shootout-controls">
+          {preview.turn === 'home' ? <>
+            <h3>我方主罚 · 选择射门方式与方向</h3>
+            <div className="row wrap">
+              <button aria-pressed={style === 'placed'} onClick={() => setStyle('placed')}>
+                稳健推射 · 预计 {percent(preview.placedRate)}
+                <small>骗过门将极稳，被猜中易被扑</small>
+              </button>
+              <button aria-pressed={style === 'power'} onClick={() => setStyle('power')}>
+                暴力爆射 · 预计 {percent(preview.powerRate)}
+                <small>猜中也难扑出，略增打飞风险</small>
+              </button>
+            </div>
+            <div className="shootout-goal">
+              <div className="shootout-zones">{zones.map(([z, label]) =>
+                <button key={z} className="primary" onClick={() => kick(z, style)}>{label}</button>
+              )}</div>
+            </div>
+          </> : <>
+            <h3>我方守门 · 预判客队射门方向</h3>
+            <small>猜中方向扑救率约 <b>{percent(preview.saveMatchRate)}</b>，未猜中约 {percent(preview.saveMissRate)}。</small>
+            <div className="shootout-goal defend">
+              <div className="shootout-zones">{saveZones.map(([z, label]) =>
+                <button key={z} className="gold" onClick={() => kick(z)}>{label}</button>
+              )}</div>
+            </div>
+          </>}
+        </div>
+        <div className="duel-face away">
+          <PlayerArt player={preview.turn === 'home' ? preview.keeper : preview.kicker}/>
+          <strong>{preview.turn === 'home' ? '对方门将 · ' + playerName(preview.keeper) : '客队主罚 · ' + playerName(preview.kicker)}</strong>
+          <b>{preview.turn === 'home' ? `守门 ${preview.keeper.stats.gk}` : `射门 ${preview.kicker.stats.shooting}`}</b>
+        </div>
+      </div>
+    </div>}
   </Modal>
 }

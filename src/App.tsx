@@ -14,8 +14,11 @@ import {CampusView} from './components/CampusView'
 import {VisualNovelModal,type Story} from './components/VisualNovelModal'
 import {PitchLineupBoard} from './components/PitchLineupBoard'
 import {RosterModal} from './components/RosterModal'
+import {WorkshopModal,type WorkshopTab} from './components/WorkshopModal'
+import {CampusEventModal} from './components/CampusEventModal'
+import {MissionBoardModal} from './components/MissionBoardModal'
 import {TrainingModal} from './components/TrainingModal'
-import {ManagementModal} from './components/ManagementModal'
+import {ManagementModal,type ManagementTab} from './components/ManagementModal'
 import {ScheduleModal} from './components/ScheduleModal'
 import {HeroinesModal} from './components/HeroinesModal'
 import {MatchBridge,type Live} from './components/MatchBridge'
@@ -25,7 +28,7 @@ import {SaveLoadModal,autosave,readAuto,readLegacy,saveProgress} from './compone
 import {GraduationModal} from './components/GraduationModal'
 import {cash,difficultyNames,gradeNames,Modal,playerName,rivalName,Sound,type Commit} from './components/ui'
 
-type Panel='save'|'gallery'|'lineup'|'roster'|'train'|'manage'|'schedule'|'bonds'|'report'|'gift'|'restart'
+type Panel='save'|'gallery'|'lineup'|'roster'|'workshop'|'event'|'missions'|'train'|'manage'|'schedule'|'bonds'|'report'|'gift'|'restart'
 const dock=[
   ['train','训练中心',Dumbbell],['manage','部室经营',Briefcase],['schedule','赛程',CalendarDays],['lineup','布阵',Users],
   ['roster','球员',Shirt],['bonds','羁绊',Heart]
@@ -103,9 +106,21 @@ export default function App(){
   const [muted,setMuted]=useState(false)
   const [report,setReport]=useState<WeeklySummary>()
   const [focusPlayer,setFocusPlayer]=useState<string>()
+  const [workshopTab,setWorkshopTab]=useState<WorkshopTab>('craft')
+  const [manageTab,setManageTab]=useState<ManagementTab>('ledger')
   function inspect(id?:string){
     setFocusPlayer(id)
     setPanel('roster')
+  }
+  function openWorkshop(tab:WorkshopTab='craft'){
+    setTrainingPlayer(undefined)
+    setWorkshopTab(tab)
+    setPanel('workshop')
+  }
+  function openScouting(){
+    setTrainingPlayer(undefined)
+    setManageTab('scout')
+    setPanel('manage')
   }
   const [toast,setToast]=useState('')
   const [session,setSession]=useState(0)
@@ -188,7 +203,8 @@ export default function App(){
     if(!game?.pendingMatch)return
     try{
       const enableHalftime=game.pendingMatch.tier!=='practice'
-      const match=createMatch(game,Math.random,enableHalftime)
+      const enableInteractiveShootout=game.pendingMatch.tier!=='practice'&&game.pendingMatch.tier!=='school_league'
+      const match=createMatch(game,Math.random,{enableHalftimePause:enableHalftime,enableInteractiveShootout})
       setLive({match,opponent:rivalName(game.pendingMatch.rivalId),reputationBefore:game.reputation})
       close()
     }catch{notify('请先检查首发和替补是否可出场。')}
@@ -222,15 +238,18 @@ export default function App(){
         <Sound {...sound}/><button className="icon" onClick={gallery} aria-label="回忆相册"><Images/></button>
         <button className="icon" onClick={save} aria-label="存档与读取"><Save/></button>
       </header>
-      {campus?<CampusView game={game} commit={commit} inspect={inspect}/>:<GalgameHubView game={game} commit={commit} inspect={inspect}
-        invite={()=>invite(game.selectedHeroineId)} lineup={lineup} schedule={()=>setPanel('schedule')}/>}
+      {campus?<CampusView game={game} commit={commit} inspect={inspect}
+        openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>
+        :<GalgameHubView game={game} commit={commit} inspect={inspect}
+        invite={()=>invite(game.selectedHeroineId)} lineup={lineup} schedule={()=>setPanel('schedule')}
+        openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>}
       {report&&!panel&&!story&&!game.pendingRecruit&&<WeekReceipt key={report.year+'-'+report.week} report={report}
         expand={()=>setPanel('report')} dismiss={()=>setReport(undefined)}/>}
       <nav className="dock glass">
         <button className="switch" onClick={()=>commit(s=>{s.activeView=campus?'galgame':'campus'})}>
           {campus?<MessagesSquare/>:<Map/>}{campus?'看板':'校园建设'}
         </button>
-        {dock.map(([id,label,Icon])=><button key={id} onClick={()=>id==='roster'?inspect():setPanel(id)}><Icon/>{label}</button>)}
+        {dock.map(([id,label,Icon])=><button key={id} onClick={()=>{if(id==='manage')setManageTab('ledger');id==='roster'?inspect():setPanel(id)}}><Icon/>{label}</button>)}
         <button className={game.pendingMatch?'gold':'primary'} onClick={()=>nextWeek()}>
           {game.pendingMatch?<Flag/>:<ChevronsRight/>}{game.pendingMatch?'待赛 · 布阵':game.year===3&&game.week===52?'毕业典礼':'推进下一周'}
         </button>
@@ -240,7 +259,7 @@ export default function App(){
       live={live} sound={sound} update={updateMatch} leave={()=>setLive(undefined)}/>}
     {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}/>}
     {panel==='save'&&<SaveLoadModal game={game} close={close} title={()=>title()} load={g=>begin(g,true)}/>}
-    {panel==='gallery'&&<GalleryModal close={close} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
+    {panel==='gallery'&&<GalleryModal close={close} memories={game?.youthAlbum??[]} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
       ...[readAuto(),...listSaveSlots()].flatMap(s=>s?.unlockedCGs??[])]}/>}
     {panel==='restart'&&pendingNew&&<Modal title="开始新生涯" close={close}>
       <p>新生涯会替换现有自动存档，四个手动存档保持不变。</p>
@@ -248,11 +267,14 @@ export default function App(){
     </Modal>}
     {play&&game&&hub&&(game.pendingRecruit?<PostMatchRecruitModal {...play}/>:story?
       <VisualNovelModal {...play} {...story} close={()=>setStory(undefined)}/>:<>
-      {panel==='lineup'&&<PitchLineupBoard {...play} kickoff={kickoff}/>}
-      {panel==='roster'&&<RosterModal {...play} initialPlayerId={focusPlayer}/>}
+      {panel==='lineup'&&<PitchLineupBoard {...play} kickoff={kickoff} openWorkshop={openWorkshop}/>}
+      {panel==='roster'&&<RosterModal {...play} initialPlayerId={focusPlayer} openWorkshop={openWorkshop} openScouting={openScouting}/>}
+      {panel==='workshop'&&<WorkshopModal {...play} initialTab={workshopTab}/>}
+      {panel==='event'&&<CampusEventModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
+      {panel==='missions'&&<MissionBoardModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
       {panel==='train'&&<TrainingModal {...play} openRoster={setTrainingPlayer}/>}
-      {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} close={()=>setTrainingPlayer(undefined)}/>}
-      {panel==='manage'&&<ManagementModal {...play} openRoster={()=>inspect()}/>}
+      {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} openWorkshop={openWorkshop} openScouting={openScouting} close={()=>setTrainingPlayer(undefined)}/>}
+      {panel==='manage'&&<ManagementModal {...play} initialTab={manageTab} openRoster={()=>inspect()} openWorkshop={()=>openWorkshop('craft')} openMissions={()=>setPanel('missions')}/>}
       {panel==='schedule'&&<ScheduleModal {...play} lineup={lineup}/>}
       {panel==='bonds'&&<HeroinesModal {...play} story={setStory} invite={invite}/>}
       {panel==='gift'&&<Modal title="毕业纪念球" close={close}>

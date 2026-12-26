@@ -2,6 +2,15 @@ import { roundWeeks, weeklyAP } from '../data/calendar'
 import { trails } from '../data/trails'
 import { hydrateLoadouts } from './loadout'
 import { hydrateLeagueBook } from './league'
+import { hydrateEventsAndMissions } from './missionEngine'
+import { hydrateTactics } from './tacticsEngine'
+import { hydrateCampTracker } from './developmentEngine'
+import { hydrateHonors } from './honorsEngine'
+import { hydrateClubCulture, parseAlumniList } from './clubCultureEngine'
+import { hydrateAlbum } from './cheerAndAlbumEngine'
+import { hydrateLineupPresets } from './presetEngine'
+import { hydrateMiniCups } from './careAndCupEngine'
+import { awakenings } from '../data/development'
 import { findCoach } from '../data/coaches'
 import { facilities, starterFacilities } from '../data/facilities'
 import { formations } from '../data/formations'
@@ -69,6 +78,12 @@ function player(data: Data, index: number, initial?: Player): Player {
   for (const key of ['isProtagonist', 'isHiddenHuaTangtang', 'allPositionMastery'] as const) {
     if (typeof data[key] === 'boolean') p[key] = data[key]
   }
+  const secondary = data.secondaryPosition
+  if ((secondary === 'GK' || secondary === 'DF' || secondary === 'MF' || secondary === 'FW') && secondary !== p.position) {
+    p.secondaryPosition = secondary
+  }
+  const awakening = awakenings.find(a => a.id === data.awakening)
+  if (awakening) p.awakening = awakening.id
   return p
 }
 
@@ -164,6 +179,10 @@ export function migrateGameState(raw: unknown): GameState {
   s.expedition.cleared = Math.min(trails.length, Math.max(0, Math.trunc(number(expedition.cleared))))
   const runs = number(expedition.runs)
   s.expedition.runs = Math.max(s.expedition.cleared, Number.isSafeInteger(runs) ? runs : 0)
+  const towerBest = number(expedition.towerBest)
+  if (Number.isSafeInteger(towerBest) && towerBest > 0) {
+    s.expedition.towerBest = towerBest
+  }
   for (const key of ['funds', 'trainingPoints', 'reputation', 'graduationScore'] as const) {
     s[key] = number(data[key], s[key])
   }
@@ -184,7 +203,7 @@ export function migrateGameState(raw: unknown): GameState {
     s.roster[0] = player(captain, 0, s.roster[0])
   }
   s.roster.forEach((p,i) => { p.loadout = strings(roster[i]?.loadout ?? (p.isProtagonist ? captain.loadout : undefined)) })
-  hydrateLoadouts(s, data.inventory)
+  hydrateLoadouts(s, data.inventory, data.discoveredItems, data.claimedItemMilestones)
   const party = strings(expedition.partyIds)
   if (party.length === 5 && new Set(party).size === 5 && party.every(id => s.roster.some(p => p.id === id))) {
     s.expedition.partyIds = party
@@ -198,6 +217,26 @@ export function migrateGameState(raw: unknown): GameState {
       new Set(selected).size !== selected.length || selected.some(id => !s.roster.some(p => p.id === id)) ||
       !validateLineup(s).valid) {
     autoBestLineup(s)
+  }
+  hydrateTactics(s, data.matchRoles, data.chemistryPairs)
+  hydrateEventsAndMissions(s, data.activeCampusEvent, data.eventTracker, data.missionState)
+  hydrateCampTracker(s, data.campTracker)
+  hydrateHonors(s, data.rivalIntel, data.rivalRecords, data.seasonStats, data.awardHistory)
+  hydrateClubCulture(s, data.clubCulture)
+  hydrateAlbum(s, data.youthAlbum)
+  hydrateLineupPresets(s, data.lineupPresets)
+  hydrateMiniCups(s, data.miniCupCompleted)
+  const scoutOffer = record(data.pendingScoutOffer)
+  const scoutTier = scoutOffer.tier
+  const targetPosition = scoutOffer.targetPosition
+  if (
+    !s.completed &&
+    (scoutTier === 'campus' || scoutTier === 'city' || scoutTier === 'elite') &&
+    (targetPosition === 'any' || targetPosition === 'GK' || targetPosition === 'DF' || targetPosition === 'MF' || targetPosition === 'FW') &&
+    Array.isArray(scoutOffer.candidates)
+  ) {
+    const candidates = scoutOffer.candidates.filter(isData).map((p, i) => player(p, i))
+    if (candidates.length) s.pendingScoutOffer = { tier: scoutTier, targetPosition, candidates }
   }
 
   if (Array.isArray(data.facilities)) {
@@ -250,6 +289,8 @@ export function migrateGameState(raw: unknown): GameState {
       unlockedCGs: strings(legacy.unlockedCGs ?? s.unlockedCGs),
       unlockedEndings: strings(legacy.unlockedEndings ?? s.unlockedEndings),
     }
+    const alumni = parseAlumniList(legacy.alumniWall)
+    if (Array.isArray(legacy.alumniWall)) s.legacy.alumniWall = alumni.slice(0, 8)
   }
   return s
 }

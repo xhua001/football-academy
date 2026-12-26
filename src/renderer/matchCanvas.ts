@@ -29,11 +29,15 @@ function line(c: Context, x: number, y: number, endX: number, endY: number) {
 }
 
 // Cached at display resolution. Coordinates run from the home goal to the away goal.
-function pitch(c: Context, lights: boolean) {
-  c.fillStyle = '#114b42'
+function pitch(c: Context, lights: boolean, weather: MatchState['weather'] = 'sunny') {
+  c.fillStyle = weather === 'night' ? '#0a3533' : weather === 'rainy' ? '#104349' : '#114b42'
   c.fillRect(-70, -60, 1140, 680)
   for (let i = 0; i < 16; i++) {
-    c.fillStyle = i % 2 ? '#26976a' : '#299f6a'
+    c.fillStyle = weather === 'night'
+      ? (i % 2 ? '#1c7c5c' : '#208662')
+      : weather === 'rainy'
+        ? (i % 2 ? '#208265' : '#248b69')
+        : (i % 2 ? '#26976a' : '#299f6a')
     c.fillRect(i * 62.5, -15, 63, 590)
   }
   for (let y = -10; y < 575; y += 4) {
@@ -41,8 +45,8 @@ function pitch(c: Context, lights: boolean) {
     c.fillRect(0, y, 1000, 1)
   }
   const shade = c.createRadialGradient(490, 260, 95, 500, 280, 600)
-  shade.addColorStop(0, '#b4ff7229')
-  shade.addColorStop(1, '#002c394d')
+  shade.addColorStop(0, weather === 'night' ? '#86ffe626' : weather === 'rainy' ? '#9be8ff1c' : '#b4ff7229')
+  shade.addColorStop(1, weather === 'night' ? '#00152470' : '#002c394d')
   c.fillStyle = shade
   c.fillRect(-55, -20, 1110, 600)
   c.lineWidth = 2.6
@@ -165,6 +169,7 @@ export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
   const turf = document.createElement('canvas')
   const grass = turf.getContext('2d')!
   const cup = initial.tier.endsWith('_cup')
+  const lights = cup || initial.weather === 'night'
   let slots = [...formations[initial.formation].slots, ...formations['4-4-2'].slots]
   let swapped = initial.minute > 45 || initial.halftimeDone
   const baseRunner = (slot: {x: number; y: number}, i: number, flip: boolean) => ({
@@ -197,7 +202,7 @@ export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
     grass.scale(sx, sy)
     grass.translate(-500, -280)
     transform = grass.getTransform()
-    pitch(grass, cup)
+    pitch(grass, lights, initial.weather)
   }
   const observer = new ResizeObserver(resize)
   observer.observe(canvas)
@@ -478,6 +483,43 @@ export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
     }
     sprite(ball)
     football(ctx,height,time)
+
+    // Real-time weather atmosphere layer (screen-space, crisp on any orientation)
+    if (m.weather === 'rainy' || m.weather === 'windy' || m.weather === 'night') {
+      ctx.save()
+      ctx.resetTransform()
+      const cw = canvas.width, ch = canvas.height
+      if (m.weather === 'rainy') {
+        ctx.strokeStyle = 'rgba(214,243,255,0.38)'
+        ctx.lineWidth = Math.max(1.2, factor * 1.1)
+        ctx.beginPath()
+        for (let i = 0; i < 46; i++) {
+          const rx = ((i * 97.3 + time * 140) % (cw + 120)) - 60
+          const ry = ((i * 67.1 + time * 560) % (ch + 120)) - 60
+          ctx.moveTo(rx, ry)
+          ctx.lineTo(rx - 14 * factor, ry + 34 * factor)
+        }
+        ctx.stroke()
+      } else if (m.weather === 'windy') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.26)'
+        ctx.lineWidth = Math.max(1.5, factor * 1.4)
+        for (let i = 0; i < 12; i++) {
+          const wx = ((i * 173 + time * (260 + (i % 3) * 70)) % (cw + 220)) - 110
+          const wy = ((i * 89) % ch)
+          ctx.beginPath()
+          ctx.moveTo(wx, wy)
+          ctx.quadraticCurveTo(wx + 42 * factor, wy - 7 * factor, wx + 86 * factor, wy + 2 * factor)
+          ctx.stroke()
+        }
+      } else if (m.weather === 'night') {
+        const vig = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.25, cw / 2, ch / 2, Math.max(cw, ch) * 0.72)
+        vig.addColorStop(0, 'rgba(0,0,0,0)')
+        vig.addColorStop(1, 'rgba(4,16,32,0.24)')
+        ctx.fillStyle = vig
+        ctx.fillRect(0, 0, cw, ch)
+      }
+      ctx.restore()
+    }
 
     // Keep names upright and legible even on a short landscape pitch.
     const scale=Math.max(factor,canvas.width/Math.max(1,canvas.clientWidth)*.68)

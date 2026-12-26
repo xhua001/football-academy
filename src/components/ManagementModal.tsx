@@ -1,4 +1,5 @@
 import {useEffect,useState,type ReactNode} from 'react'
+import {ClipboardList} from 'lucide-react'
 import {assetSources,characterSources,v2Assets} from '../data/assetManifest'
 import {coaches,type CoachDefinition} from '../data/coaches'
 import {consumables} from '../data/consumables'
@@ -7,14 +8,21 @@ import {activities,sponsors} from '../data/sponsors'
 import {detectActiveCombos} from '../engine/campusEngine'
 import {canRecruitCoach,cancelSponsor,previewActivity,recruitCoach,renewSponsor,runActivity,
   selectCoach,signSponsor,sponsorPayout,sponsorSlots,weeklyBudget} from '../engine/managementEngine'
+import {evaluateMissions} from '../engine/missionEngine'
 import {buyConsumable} from '../engine/progressionEngine'
 import {nextMilestone} from '../engine/seasonEngine'
 import {ArtImage,Backdrop} from '../renderer/ArtImage'
 import {cash,itemEffect,labels,Modal,percent,Tabs,useOverlay,type PlayProps} from './ui'
 import {describeBonus} from './CampusBuildModal'
 import {Expedition, ExpeditionCard} from './Expedition'
+import {ScoutingPanel} from './ScoutingPanel'
+import {TrainingCampPanel} from './DevelopmentPanels'
+import {HonorsPanel} from './HonorsPanel'
+import {ClubCulturePanel} from './ClubCulturePanel'
+import {CareAndCupPanel} from './CareAndCupPanel'
 
-const tabs={ledger:'经营账本',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
+const tabs={ledger:'经营账本',camp:'特训合宿',cup:'交流杯与理疗',honors:'荣誉与情报',fans:'粉丝与名宿',scout:'球探特招',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
+export type ManagementTab=keyof typeof tabs
 const specialties={...labels,expBonus:'训练经验',youthBonus:'高一高二成长'}
 function strengths(c:CoachDefinition){
   const gains=Object.entries(c.trainingBonus).map(([k,v])=>specialties[k as keyof typeof specialties]+' +'+percent(v))
@@ -77,8 +85,13 @@ function ActivityShow({show,done}:{show:Show;done:()=>void}){
   </div>
 }
 
-export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {openRoster:()=>void}){
-  const [tab,setTab]=useState<keyof typeof tabs>('ledger')
+export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,openMissions,initialTab='ledger'}:PlayProps & {
+  openRoster:()=>void
+  openWorkshop?:()=>void
+  openMissions?:()=>void
+  initialTab?:ManagementTab
+}){
+  const [tab,setTab]=useState<ManagementTab>(initialTab)
   const [cancel,setCancel]=useState('')
   const [notice,setNotice]=useState<{title:string;body:ReactNode}>()
   const [show,setShow]=useState<Show>()
@@ -89,6 +102,7 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
   const due=weeksLeft?'距月结 '+weeksLeft+' 周':'本周末月结'
   const spring=[25,26].includes(g.week)
   const milestone=nextMilestone(g)
+  const claimableMissions=evaluateMissions(g).claimableCount
 
   function appoint(c:CoachDefinition,hired:boolean){
     if(!commit(s=>hired?selectCoach(s,c.id):recruitCoach(s,c.id)))return
@@ -107,8 +121,18 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
       <div className="notice">{level?'顾明月：“这笔增收，正好留给下个月的训练。”':'陈知遥：“握手的照片拍好啦，下一期校报见！”'}</div>
     </>})
   }
-  return <><Modal title="部室经营" close={close} tools={<small>{cash(g.funds)} · 人气 {g.reputation} · {g.actionPoints} AP</small>}>
-    <Tabs tabs={tabs} value={tab} change={t=>{setTab(t);setCancel('')}}/>
+  return <><Modal title="部室经营" close={close} tools={<>
+    <small>{cash(g.funds)} · 人气 {g.reputation} · {g.actionPoints} AP</small>
+    {openMissions&&<button className={claimableMissions?'gold':'soft'} onClick={openMissions}>
+      <ClipboardList/>赛季委托{claimableMissions>0?` (${claimableMissions})`:''}
+    </button>}
+  </>}>
+    <Tabs tabs={{...tabs,scout:g.pendingScoutOffer?'球探特招 · 待选':'球探特招'}} value={tab} change={t=>{setTab(t);setCancel('')}}/>
+    {tab==='scout'&&<ScoutingPanel game={g} commit={commit}/>}
+    {tab==='camp'&&<TrainingCampPanel game={g} commit={commit}/>}
+    {tab==='cup'&&<CareAndCupPanel game={g} commit={commit}/>}
+    {tab==='honors'&&<HonorsPanel game={g} commit={commit}/>}
+    {tab==='fans'&&<ClubCulturePanel game={g} commit={commit}/>}
     {tab==='ledger'&&<div className="stack">
       <div className="ledger-hero"><div>第 {g.week} 周 · 预计经营净结余<strong>{cash(net)}</strong></div>
         <div>预计收入<b>{cash(bill.income)}</b></div><div>设施维护<b>{cash(bill.upkeep)}</b></div>
@@ -116,7 +140,7 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
       <div className="cards">
         <article className="card"><h3>本周收支</h3>
           <span>基础补贴 {cash(bill.baseSubsidy)} · 设施 {cash(bill.facilityIncome)}</span>
-          <span>月补贴 {cash(bill.monthlySubsidy)} · 赞助 {cash(bill.sponsorIncome)}</span>
+          <span>月补贴 {cash(bill.monthlySubsidy)} · 赞助 {cash(bill.sponsorIncome)}{bill.fanIncome>0&&' · 粉丝周边 '+cash(bill.fanIncome)}</span>
           <b>训练点 +{bill.points}</b>
           <small>顾明月 · 建设与维护减免 {percent(bond.discount)}{g.week===25&&' · 检修费翻倍'}</small>
           {(bill.salaryShortfall>0||bill.upkeepShortfall>0)&&<b className="red">经费缺口 {cash(bill.salaryShortfall+bill.upkeepShortfall)}</b>}
@@ -196,6 +220,6 @@ export function ManagementModal({game:g,commit,close,openRoster}:PlayProps & {op
     {notice.body}<button className="primary" onClick={()=>setNotice(undefined)}>知道了</button>
   </Modal>}
   {show&&<ActivityShow show={show} done={()=>setShow(undefined)}/>}
-  {exploring&&<Expedition game={g} commit={commit} openRoster={openRoster} close={()=>setExploring(false)}/>}
+  {exploring&&<Expedition game={g} commit={commit} openRoster={openRoster} openWorkshop={openWorkshop} close={()=>setExploring(false)}/>}
   </>
 }

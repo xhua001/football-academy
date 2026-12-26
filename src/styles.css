@@ -1072,3 +1072,151 @@ button.club-show:not(:disabled):is(:hover,:active){transform:none;filter:none}
   .week-receipt{top:calc(var(--top) + 46px)}
   .club-caption{gap:4px}
 }
+
+/* v1.4 Tactical chemistry, match roles, weather & interactive penalty shootout */
+.tactics-strip{
+  display:flex;flex-direction:column;gap:8px;margin:.6em 0;padding:.7em .9em;border-radius:14px;
+  background:linear-gradient(120deg,#f2fcf9,#eef7ff);border:1px solid #c6e6ea;
+}
+.tactics-head{display:inline-flex;align-items:center;gap:.35em;font-weight:800;color:#0e4f68;white-space:nowrap}
+.tactics-head small{display:inline;font-weight:700;color:#007c69}
+.link-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.link-chip{
+  display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.82rem;font-weight:800;
+  background:#fff;border:1.5px solid;
+}
+.tactics-guide summary{font-size:.86rem;padding:.15em 0}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:6px;margin:.4em 0}
+.guide-item{padding:.45em .65em;border-radius:10px;background:#ffffffb8;border:1px solid #d5e8ee}
+.guide-item.on{background:#fff;border-color:#5ecab0;box-shadow:0 2px 8px #007c6914}
+.tactics-roles{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:6px;border-top:1px dashed #c4dfe6}
+.tactics-roles label{display:inline-flex;align-items:center;gap:5px;font-size:.86rem;font-weight:700;color:#1b4f67}
+.tactics-roles select{min-height:34px;padding:.25em .55em;font-size:.85rem}
+.tactics-roles button{min-height:34px;padding:.3em .75em;font-size:.86rem}
+.pitch .pin .pin-roles{
+  position:absolute;top:-7px;right:-6px;padding:1px 5px;border-radius:6px;font-style:normal;
+  font-size:10px;font-weight:900;background:#103a52;color:#ffe270;border:1px solid #ffd54f;
+  pointer-events:none;white-space:nowrap;
+}
+.weather-pill{
+  display:inline-flex;align-items:center;gap:.3em;padding:2px 9px;border-radius:999px;
+  font-size:.82rem;font-weight:800;white-space:nowrap;
+}
+.weather-pill svg{width:1em;height:1em}
+.weather-sunny{background:#fff4c2;color:#8a5300}
+.weather-rainy{background:#dff3ff;color:#0a588a}
+.weather-windy{background:#e7f9f5;color:#08685c}
+.weather-night{background:#182e4d;color:#ffe074}
+.brief-tactics{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px;
+  padding:.65em .8em;border-radius:12px;background:#f2fafd;border:1px solid #cce6ee;text-align:left;
+}
+.brief-tactics strong{display:inline-flex;align-items:center;gap:.3em;font-size:.9rem;color:#104867}
+.shootout-sub{text-align:center;font-weight:800;color:#087dac;margin-top:-.3em}
+.shootout-board{gap:.7em}
+.shootout-lamps{display:flex;flex-direction:column;gap:6px}
+.lamp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}
+.lamp-row>div{display:flex;gap:6px;flex-wrap:wrap}
+.lamp-row i{
+  display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;
+  font-style:normal;font-size:.88rem;font-weight:900;background:#e6f0f5;color:#7895a6;
+}
+.lamp-row i.hit{background:#12b981;color:#fff}
+.lamp-row i.miss{background:#ef4444;color:#fff}
+.shootout-last{padding:.55em .85em;border-radius:10px;font-weight:800;text-align:center}
+.shootout-last.good{background:#ddf7eb;color:#026856}
+.shootout-last.bad{background:#ffecef;color:#ab283c}
+.shootout-actors{justify-content:space-between;align-items:stretch}
+.shootout-controls{flex:1 1 300px;display:flex;flex-direction:column;gap:.7em;justify-content:center}
+.shootout-controls .row button{flex:1;flex-direction:column;align-items:flex-start;gap:2px;padding:.55em .8em;text-align:left}
+.shootout-goal{
+  padding:14px 12px 10px;border-radius:14px 14px 8px 8px;
+  border:4px solid #ffffff;border-bottom:2px dashed #bfead3;
+  background:linear-gradient(180deg,#1a7858,#23946a);
+  box-shadow:inset 0 6px 20px #062b2166;
+}
+.shootout-goal.defend{background:linear-gradient(180deg,#1c4d7a,#186985)}
+.shootout-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shootout-zones button{min-height:58px;font-size:1rem}
+@media(max-width:560px){
+  .shootout-zones{grid-template-columns:1fr}
+  .shootout-zones button{min-height:44px}
+}
+
+/* v1.5 Campus dynamic events & seasonal mission board */
+.event-alert{
+  width:100%;justify-content:space-between;text-align:left;padding:.5em .75em;
+  background:linear-gradient(120deg,#fff3bd,#ffd66b);color:#6e3c00;border:1.5px solid #f7b731;
+  box-shadow:0 3px 10px #f7b7313d;
+}
+.event-alert span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-alert b{padding:1px 6px;border-radius:999px;background:#ffffffbb;font-size:.76rem;white-space:nowrap}
+.event-alert.compact{width:auto;padding:.35em .7em;min-height:36px;font-size:.86rem}
+.event-modal{max-width:740px}
+.event-banner{
+  position:relative;overflow:hidden;border-radius:16px;min-height:175px;margin-bottom:1em;
+  display:flex;align-items:flex-end;padding:1em 1.2em;color:#fff;
+  background:#11364c;box-shadow:0 6px 18px #0f324729;
+}
+.event-banner .backdrop{z-index:0;filter:brightness(.72) saturate(1.1)}
+.event-speaker{
+  position:absolute;right:10px;bottom:-8px;height:115%;width:auto;z-index:1;pointer-events:none;
+  filter:drop-shadow(0 6px 14px #081e3066);
+}
+.event-banner-caption{
+  position:relative;z-index:2;max-width:72%;padding:.75em .95em;border-radius:13px;
+  background:#0c2c42cc;backdrop-filter:blur(8px);
+}
+.event-banner-caption b{display:block;color:#ffe27a;margin-bottom:4px}
+.event-banner-caption p{margin:0;line-height:1.55;font-size:.96rem}
+.event-choices{display:flex;flex-direction:column;gap:9px}
+.event-choice{
+  width:100%;justify-content:space-between;align-items:center;text-align:left;gap:12px;
+  padding:.75em 1em;border-radius:14px;background:#fff;border:1.5px solid #c6e1ea;
+}
+.event-choice>div{min-width:0;flex:1}
+.event-choice strong{display:block;color:#104462;font-size:1rem}
+.event-choice small{margin-top:2px}
+.event-go{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--teal);font-weight:800}
+.mission-sheet .mission-tip{margin-bottom:.7em}
+.mission-list{grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr))}
+.mission-head{justify-content:space-between;align-items:center}
+.mission-head h3{display:inline-flex;align-items:center;gap:.4em}
+.mission-reward{padding:.45em .7em;border-radius:10px;background:#f2fafc;border:1px solid #d2e9ef}
+@media(max-width:560px){
+  .event-banner-caption{max-width:100%}
+  .event-speaker{opacity:.35;right:-16px}
+}
+
+/* v1.6 Scouting center, trait study & endless trial tower */
+.scout-offer-bar{justify-content:space-between;align-items:center}
+.scout-replace{padding:.65em .9em;border-radius:12px;background:#fff4f6;border:1px solid #ffccd5}
+.scout-candidates{grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr))}
+.scout-stats{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  padding:.5em .65em;border-radius:10px;background:#f3fafc;border:1px solid #d5eaf0;font-size:.86rem;
+}
+.scout-stats span{display:flex;justify-content:space-between;gap:4px}
+.trait-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+.honor-table{width:100%;border-collapse:collapse;font-size:13px}
+.honor-table th,.honor-table td{padding:6px 8px;text-align:center;border-bottom:1px solid rgba(0,0,0,.08)}
+.honor-table th{font-weight:700;opacity:.8}
+.honor-table td:first-child,.honor-table th:first-child{text-align:left}
+.preset-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.55)}
+.preset-slot{display:inline-flex;gap:4px;align-items:center}
+.album-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
+.trait-card{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+  padding:.65em .85em;border-radius:12px;background:linear-gradient(115deg,#f3fcf9,#fff);border:1px solid #bee4dc;
+}
+.trait-card strong{display:block;color:#114661}
+.trait-card b{white-space:nowrap;color:var(--teal)}
+.tower-panel{margin-top:.2em}
+.tower-locked{max-width:600px;margin:1em auto;text-align:center;align-items:center}
+.tower-details{max-width:760px;margin:0 auto}
+.tower-floor-bar{justify-content:space-between;align-items:center}
+.tower-milestone{
+  padding:.65em .85em;border-radius:12px;background:linear-gradient(120deg,#fff9dc,#fff2bf);
+  border:1px solid #f7ca57;
+}
+.tower-milestone strong{color:#784500}

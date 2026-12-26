@@ -4,6 +4,7 @@ import { defaultCoach, findCoach } from '../data/coaches'
 import { homeId } from './tournaments'
 import { facilityDefinition, getCampusBonuses } from './campusEngine'
 import { gainAffection, passiveBonuses } from './heroineEngine'
+import { weeklyFanIncome } from './clubCultureEngine'
 import type { GameState } from './types'
 
 export function getActiveCoach(state: GameState) {
@@ -137,7 +138,8 @@ export function weeklyBudget(state: GameState) {
   }
   const sponsorIncome = monthEnd ? monthlySponsors : 0
   const points = 5 + campus.trainingPoints + (monthEnd ? monthlyPoints : 0)
-  const income = 500 + campus.income + monthlySubsidy + sponsorIncome
+  const fanIncome = weeklyFanIncome(state)
+  const income = 500 + campus.income + monthlySubsidy + sponsorIncome + fanIncome
   const availableFunds = Math.max(0, state.funds + income - upkeep)
   const salaryShortfall = Math.max(0, coachSalary - availableFunds)
   const balance = Math.max(0, availableFunds - coachSalary)
@@ -145,7 +147,7 @@ export function weeklyBudget(state: GameState) {
   const weeksLeft = calendar.slice(state.week).filter(w => w.month === calendar[state.week - 1].month).length
   return { campus, bond, coach, monthlySponsors, monthlyPoints, weeksLeft, balance,
     bill: { income, upkeep, upkeepShortfall, points, sponsorIncome, coachSalary, salaryShortfall,
-      monthEnd, monthlySubsidy, facilityIncome: campus.income, baseSubsidy: 500 } }
+      monthEnd, monthlySubsidy, facilityIncome: campus.income, baseSubsidy: 500, fanIncome } }
 }
 
 export function applyWeeklyManagement(state: GameState) {

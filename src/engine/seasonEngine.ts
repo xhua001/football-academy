@@ -7,6 +7,10 @@ import {getCampusBonuses} from './campusEngine'
 import {passiveBonuses,resolveEndings} from './heroineEngine'
 import {applyWeeklyManagement,reachedNationalSemifinal} from './managementEngine'
 import {autoBestLineup,available,validateLineup} from './protagonist'
+import {maybeTriggerCampusEvent} from './campusEventsEngine'
+import {hydrateTactics} from './tacticsEngine'
+import {settleYearlyAwards} from './honorsEngine'
+import {inductAlumni} from './clubCultureEngine'
 import {fixture,newLeague,resolveFixture,scheduleOfficialMatch} from './tournaments'
 import type {GameState,Grade,Rng,Position} from './types'
 
@@ -71,6 +75,7 @@ export function recruitPlayerFromOffer(s:GameState,playerId:string,replaceId?:st
  }else s.roster.push(p)
  s.pendingRecruit=null
  autoBestLineup(s)
+ hydrateTactics(s,s.matchRoles,s.chemistryPairs)
 }
 function examine(s:GameState){
  const bonus=passiveBonuses(s).academics+getCampusBonuses(s).academics
@@ -81,11 +86,18 @@ function examine(s:GameState){
  p.academics=Math.min(100,Math.max(p.academics+8,line))
  }
  }
+ if(s.roster.every(p=>!p.suspendedWeeks)){
+ s.missionState??={yearlyWins:0,yearlyExamPassed:false,claimedIds:[]}
+ s.missionState.yearlyExamPassed=true
+ }
  if([19,45].includes(s.week)&&s.roster.every(p=>!p.suspendedWeeks))s.funds+=6000
  if(s.week===45)s.reputation+=Math.floor(s.roster.filter(p=>!p.suspendedWeeks).length/2)
 }
 function promote(s:GameState){
  if(reachedNationalSemifinal(s))s.nationalSemifinal=true
+ settleYearlyAwards(s)
+ inductAlumni(s,s.roster.filter(p=>!p.isProtagonist&&p.grade===3),s.year)
+ s.seasonStats={}
  s.year=s.year===1?2:3
  s.week=1
  for(const p of s.roster)if(!p.isProtagonist&&p.grade===3)returnLoadout(s,p)
@@ -100,9 +112,17 @@ function promote(s:GameState){
  }
  s.leagueState=newLeague(s.year)
  s.cupBrackets={city_cup:null,national_cup:null,world_cup:null}
+ s.missionState??={yearlyWins:0,yearlyExamPassed:false,claimedIds:[]}
+ s.missionState.yearlyWins=0
+ s.missionState.yearlyExamPassed=false
  autoBestLineup(s)
+ hydrateTactics(s,s.matchRoles,s.chemistryPairs)
 }
 function graduate(s:GameState){
+ s.activeCampusEvent=null
+ s.pendingScoutOffer=null
+ settleYearlyAwards(s)
+ inductAlumni(s,s.roster.filter(p=>p.grade===3),s.year)
  s.endings=resolveEndings(s)
  s.unlockedEndings=[...new Set([...s.unlockedEndings,...Object.values(s.endings)])]
  if(!s.unlockedCGs.includes('graduation'))s.unlockedCGs.push('graduation')
@@ -110,7 +130,8 @@ function graduate(s:GameState){
  s.graduationScore=Math.round((s.reputation+s.trophies.length*100+s.clearedRivalIds.length*10)*difficulties[s.difficulty].scoreMultiplier)
  const value=(p:GameState['roster'][number])=>Object.values(p.stats).reduce((a,b)=>a+b,0)
  const legend=s.roster.reduce((best,p)=>value(p)>value(best)?p:best)
- s.legacy={funds:Math.floor(s.funds*.1),gene:{...legend.stats},unlockedCGs:s.unlockedCGs.slice(),badges:s.badges.slice(),unlockedEndings:s.unlockedEndings.slice()}
+ s.legacy={funds:Math.floor(s.funds*.1),gene:{...legend.stats},unlockedCGs:s.unlockedCGs.slice(),badges:s.badges.slice(),unlockedEndings:s.unlockedEndings.slice(),
+  alumniWall:(s.clubCulture?.alumniWall??[]).slice(0,8).map(a=>({...a}))}
  s.completed=true;s.actionPoints=0
 }
 // Start-of-week exams apply before the fixture. Suspension expires on the next transition.
@@ -128,6 +149,7 @@ function enterNextWeek(s:GameState,rng:Rng){
  if(examWeeks.includes(s.week))examine(s)
  if(recovering||!validateLineup(s).valid)autoBestLineup(s)
  scheduleOfficialMatch(s,rng)
+ maybeTriggerCampusEvent(s)
 }
 
 export interface WeeklySummary extends ReturnType<typeof applyWeeklyManagement> {

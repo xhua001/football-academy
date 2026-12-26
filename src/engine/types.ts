@@ -1,9 +1,9 @@
-import type {Player,Grade,Stats} from '../data/players'
+import type {Player,Grade,Stats,Stat,Position,Quality} from '../data/players'
 import type {HeroineId,BondLevel} from '../data/heroines'
 import type {Difficulty} from '../data/difficulties'
 import type {FormationId} from '../data/formations'
 import type {MatchTier} from '../data/rivals'
-export type {Player,Grade,Stats,Position,Quality,Stat} from '../data/players'
+export type {Player,Grade,Stats,Position,Quality,Stat,AwakeningId} from '../data/players'
 export type {PlayerTraits} from '../data/traits'
 export type {CoachDefinition,CoachSpecialty} from '../data/coaches'
 export type {HeroineId,Difficulty,FormationId,MatchTier}
@@ -18,12 +18,48 @@ export interface Standing {id:string;points:number;goalsFor:number;goalsAgainst:
 export interface SchoolLeagueState {standings:Standing[];fixtures:[string,string][][];rank:number|null}
 export interface Bracket {rounds:string[][]; champion:string|null}
 export type CupBracketState=Record<CupTier,Bracket|null>
-export interface Legacy {funds:number;gene:Stats;unlockedCGs:string[];badges:string[];unlockedEndings:string[]}
+export interface Legacy {funds:number;gene:Stats;unlockedCGs:string[];badges:string[];unlockedEndings:string[];alumniWall?:AlumniEntry[]}
+export interface MatchRoles {captainId?:string;penaltyTakerId?:string;setPieceTakerId?:string}
+export interface ActiveCampusEvent {eventId:string;year:Grade;week:number}
+export interface EventTracker {lastEventWeek:number;recentIds:string[];resolvedCount:number}
+export interface MissionState {yearlyWins:number;yearlyExamPassed:boolean;claimedIds:string[]}
+export interface CampTracker {completedWindows:string[]}
+export interface RivalIntel {year:Grade;formation:FormationId;counterMentality:'attack'|'balanced'|'defend';weakStat:Stat;topPlayers:string[]}
+export interface RivalRecord {wins:number;draws:number;losses:number;gf:number;ga:number}
+export interface PlayerSeasonStat {playerId:string;name:string;position:Position;appearances:number;goals:number;assists:number;saves:number;ratingSum:number}
+export interface AwardWinner {playerId:string;name:string;position:Position;value:string}
+export interface YearlyAwardRecord {year:Grade;goldenBoot?:AwardWinner;assistKing?:AwardWinner;goldenGlove?:AwardWinner;mvp?:AwardWinner}
+export interface AlumniEntry {id:string;name:string;position:Position;quality:Quality;overall:number;graduatedYear:Grade;specialtyStat:Stat;honor:string}
+export interface ClubCultureState {fans:number;heat:number;lastActivityWeek:number;lastAlumniWeek:number;alumniWall:AlumniEntry[]}
+export interface AlbumMemory {id:string;year:Grade;week:number;title:string;detail:string;category:'trophy'|'match'|'bond'|'award'|'cup'}
+export interface LineupPreset {slot:0|1|2;name:string;formation:FormationId;lineupIds:string[];benchIds:string[];matchRoles?:MatchRoles}
+export interface ScoutOffer {
+ tier:import('../data/scouting').ScoutTierId
+ targetPosition:import('../data/scouting').ScoutTargetPosition
+ candidates:Player[]
+}
 export interface GameState {
  leagueBook?:import('./league').LeagueBook
  inventory:Record<string,number>
+ discoveredItems?:string[]
+ claimedItemMilestones?:number[]
+ matchRoles?:MatchRoles
+ chemistryPairs?:Record<string,number>
+ activeCampusEvent?:ActiveCampusEvent|null
+ eventTracker?:EventTracker
+ missionState?:MissionState
+ pendingScoutOffer?:ScoutOffer|null
+ campTracker?:CampTracker
+ rivalIntel?:Record<string,RivalIntel>
+ rivalRecords?:Record<string,RivalRecord>
+ seasonStats?:Record<string,PlayerSeasonStat>
+ awardHistory?:YearlyAwardRecord[]
+ clubCulture?:ClubCultureState
+ youthAlbum?:AlbumMemory[]
+ lineupPresets?:Array<LineupPreset|null>
+ miniCupCompleted?:string[]
  // A null team marks a manual selection invalidated by a departure until the next trip.
- expedition:{cleared:number;runs:number;partyIds?:string[] | null}
+ expedition:{cleared:number;runs:number;partyIds?:string[] | null;towerBest?:number}
  scheduledPractices:Array<{year:Grade;week:number;rivalId:string}>
  hiredCoachIds:string[];activeCoachId:string;nationalSemifinal?:boolean
  version:string;difficulty:Difficulty;schoolName:string;year:Grade;week:number;actionPoints:number;funds:number;trainingPoints:number;reputation:number
