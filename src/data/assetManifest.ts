@@ -50,6 +50,13 @@ export function assetSources(path?: string, alternate?: string): string[] {
   return [...new Set([path, alternate, fallback].filter((s): s is string => !!s))];
 }
 
+// A same-version art update must bypass the launcher's one-hour image cache.
+// Keep the physical paths and the IDs stored in existing saves unchanged.
+export function cgSources(id: string, alternate?: string) {
+  const path = assetManifest.cg[id];
+  return assetSources(path && path + '?art=academy-2', alternate);
+}
+
 export function characterSources(id: Character, expression: Expression = 'normal') {
   const art = assetManifest.characters[id];
   return assetSources(art[expression], art.normal);

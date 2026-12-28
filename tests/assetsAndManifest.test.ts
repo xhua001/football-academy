@@ -1,6 +1,7 @@
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
-import { assetManifest } from '../src/data/assetManifest'
+import { assetManifest, cgSources } from '../src/data/assetManifest'
+import { heroineIds } from '../src/data/heroines'
 import { facilities } from '../src/data/facilities'
 import viteConfig from '../vite.config'
 
@@ -53,6 +54,19 @@ describe('交付文件', () => {
       files.push(...entries)
     }
     expect(files.filter(file => readText(file).includes('华堂堂'))).toEqual([])
+  })
+
+  it('同版 CG 更新保留旧档图鉴 ID、实体路径和毕业备用背景，绕过原图缓存', () => {
+    for (const id of [...heroineIds, 'champion', 'graduation']) {
+      const path = './assets/cg/' + id + '.webp'
+      expect(assetManifest.cg[id]).toBe(path)
+      const [url] = cgSources(id)
+      expect(url.split('?')[0]).toBe(path)
+      expect(url).toMatch(/\?art=.+/)
+    }
+    const alternate = assetManifest.backgrounds.sunset
+    expect(cgSources('graduation', alternate)[1]).toBe(alternate)
+    expect(cgSources('missing', alternate)[0]).toBe(alternate)
   })
 
   it('Vite 使用相对资源路径', () => {

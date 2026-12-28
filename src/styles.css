@@ -264,11 +264,35 @@ th{background:#d9f0f6;color:#275a74}
 .bracket section:not(:first-child) article:before{content:"";position:absolute;right:100%;top:50%;width:13px;border-top:2px solid #86b9cc}
 .bracket section:not(:last-child) article:nth-child(odd):after{border-right:2px solid #86b9cc;height:calc(50% + 8px)}
 .bracket section:not(:last-child) article:nth-child(even):after{top:auto;bottom:50%;border:solid #86b9cc;border-width:0 2px 2px 0;height:calc(50% + 8px)}
-.graduation{display:grid;place-items:center;padding:var(--top) var(--right) var(--bottom) var(--left);grid-template:minmax(0,1fr)/minmax(0,1fr)}
-.graduation article{max-height:100%;overflow:auto;text-align:center;padding:clamp(14px,3vw,40px);animation:rise .35s}
+.graduation{
+  display:grid;place-items:center;justify-content:center;gap:clamp(10px,2vw,36px);
+  padding:var(--top) var(--right) var(--bottom) var(--left);
+  grid-template:minmax(0,1fr)/minmax(0,1fr) min(40%,480px);
+}
+.graduation>.backdrop{filter:blur(18px) brightness(.64);transform:scale(1.12)}
+.graduation-photo{
+  display:grid;gap:.65em;width:min(100%,145vh,1220px);padding:clamp(6px,.85vw,15px);
+  grid-template-columns:minmax(0,1fr);background:#fffef7;color:var(--teal);box-shadow:0 12px 36px #13263555;
+}
+.graduation-photo img{display:block;aspect-ratio:16/9;width:100%;border-radius:6px;object-fit:contain}
+.graduation-photo span{display:flex;align-items:center;justify-content:center;gap:.6em;letter-spacing:.18em}
+.graduation article{
+  max-height:100%;width:100%;align-items:center;overflow:auto;text-align:center;
+  padding:clamp(14px,2vw,32px);animation:rise .35s;
+}
+.graduation .stack>*{flex-shrink:0;max-width:100%}
 .graduation .row{justify-content:center}
-.graduation{justify-items:start;padding-left:max(7vw,var(--left))}
-.graduation article{width:min(100%,480px);align-items:center}
+@media(orientation:portrait){
+  .graduation{grid-template:auto minmax(0,1fr)/minmax(0,680px)}
+  .graduation-photo{width:min(100%,68dvh)}
+  .graduation article{align-self:start}
+}
+@media(orientation:landscape) and (max-width:900px){
+  .graduation{grid-template-columns:minmax(0,1fr) min(46%,340px)}
+  .graduation .stack{gap:.55em;padding:10px}
+  .graduation .row{gap:.3em}
+  .graduation article button{padding:.5em;font-size:.93em}
+}
 .trophy{width:100px;height:100px;object-fit:contain}
 .graduation h2{color:#00756c}
 

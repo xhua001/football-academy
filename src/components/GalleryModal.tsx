@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {createPortal} from 'react-dom'
 import {LockKeyhole, X} from 'lucide-react'
-import {assetManifest, assetSources} from '../data/assetManifest'
+import {cgSources} from '../data/assetManifest'
 import {heroineIds, heroines} from '../data/heroines'
 import type {AlbumMemory} from '../engine/types'
 import {ArtImage} from '../renderer/ArtImage'
@@ -11,7 +11,7 @@ export function CgPreview({id,close}:{id:string;close:()=>void}) {
   const focus=useOverlay<HTMLButtonElement>()
   return createPortal(<button className="cg-preview" ref={focus} aria-label="收起回忆" onClick={close}
     onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();close()}}}>
-    <ArtImage sources={assetSources(assetManifest.cg[id])}/><X/>
+    <ArtImage sources={cgSources(id)}/><X/>
   </button>,document.getElementById('root')!)
 }
 
@@ -25,7 +25,7 @@ export function GalleryModal({unlocked,memories=[],close}:{unlocked:string[];mem
       const name=heroineIds.find(k=>k===id)
       const open=unlocked.includes(id)
       return <button className="card memory" disabled={!open} key={id} onClick={()=>setPreview(id)}>
-        {open?<ArtImage sources={assetSources(assetManifest.cg[id])}/>:<span><LockKeyhole/></span>}
+        {open?<ArtImage sources={cgSources(id)}/>:<span><LockKeyhole/></span>}
         {name?heroines[name].name+' · 羁绊约定':id==='champion'?'夺冠时刻':'毕业合影'}
       </button>
     })}</div>:memories.length?<div className="album-list">{memories.slice().reverse().map(m=><article key={m.id} className="card">

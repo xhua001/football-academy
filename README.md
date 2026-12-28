@@ -6,10 +6,22 @@
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 31.04 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 34.04 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
+| Windows | [**下载 EXE · 31.60 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 34.60 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
 
 [中文更新说明与 SHA-256 校验值](https://github.com/xhua001/football-academy/releases/tag/v1.8.0) · [升级与存档](#升级与存档) · [旧版 v1.2.0](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [旧版 v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
+
+## v1.8.0 美术更新 · 七张青春回忆
+
+![樱花树下的足球部毕业合影](public/assets/cg/graduation.webp)
+
+五位伙伴的羁绊插画、夺冠时刻和毕业合影已全部重绘。进入「回忆相册 → CG 收藏」即可重看已解锁的画面。毕业典礼上，点合影可放大查看。
+
+| 夺冠时刻 | 社团活动室里的新队务簿 |
+| :---: | :---: |
+| ![队长在队友的欢呼中捧杯](public/assets/cg/champion.webp) | ![林清夏把贴着两只小熊的队务簿交给队长](public/assets/cg/lin_qingxia.webp) |
+
+本次沿用 **v1.8.0**，上方下载链接提供重绘版。已有解锁记录继续有效。Android 版本码仍为 4，若设备不允许同版本覆盖，请保留原应用和数据。需要原画面可下载 [原版 EXE](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Windows.exe) 和 [原版 APK](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Android.apk)。
 
 ## v1.3.0 – v1.8.0 核心新增玩法
 
@@ -64,11 +76,11 @@
 
 **经营校园，留下回忆。** 建造训练和生活设施，合理安排相邻建筑来获得额外加成。赛季间隙可以招募教练、洽谈赞助，也可以在「羁绊」里赴约。毕业典礼上，还能回顾三年的联赛名次和获奖球员。
 
-| 球员技能栏 | 联赛排名与三奖 | 毕业荣誉回顾 |
+| 球员技能栏 | 联赛排名与三奖 | 毕业合影与结算 |
 | :---: | :---: | :---: |
-| ![球员装配推射技能后的属性加成与球队背包](docs/runs/league-expedition-1222/skills.jpg) | ![五轮结束后的联赛积分榜与个人奖项](docs/runs/league-expedition-1222/league.jpg) | ![毕业典礼上展示的高一至高三联赛荣誉](docs/runs/league-expedition-1222/grad-end.jpg) |
+| ![球员装配推射技能后的属性加成与球队背包](docs/runs/league-expedition-1222/skills.jpg) | ![五轮结束后的联赛积分榜与个人奖项](docs/runs/league-expedition-1222/league.jpg) | ![毕业合影与三年生涯结算](docs/runs/cg-v180/graduation-tall.jpg) |
 
-探险截图来自 v1.2.0，其他画面沿用 v1.1.0，均为模拟存档的游戏截图。另可查看[校园看板](docs/runs/league-expedition-1222/home.jpg)和[射手榜](docs/runs/league-expedition-1222/goals.jpg)。
+毕业页截图来自 v1.8.0 美术更新，探险截图来自 v1.2.0，其他游戏截图沿用 v1.1.0。截图均使用模拟存档。另可查看[校园看板](docs/runs/league-expedition-1222/home.jpg)和[射手榜](docs/runs/league-expedition-1222/goals.jpg)。
 
 ## 升级与存档
 
