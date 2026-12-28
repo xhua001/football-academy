@@ -69,12 +69,15 @@ details button{width:100%;margin-bottom:4px}
 @keyframes bounce{50%{transform:translateY(5px)}}
 
 /* Title illustration and menu */
+.title-screen{overflow:clip;overflow-anchor:none}
 .sun{background:radial-gradient(ellipse 45% 70% at 25% 47%,#fffff8c9,transparent),linear-gradient(105deg,#f5fdff74,transparent 60%)}
 .title-girl{position:absolute;bottom:0;right:4%;height:min(94%,69vw);width:auto;filter:drop-shadow(4px 8px 14px #24365444);transform-origin:bottom;animation:rise .7s,breathe 5s .7s infinite ease-in-out}
 .petals i{position:absolute;top:0;width:14px;height:8px;border-radius:85% 15% 80% 10%;background:linear-gradient(120deg,#fff5fa,#ffbbd5);animation:petal linear infinite;opacity:.86}
 .petals i:nth-child(3n){width:8px;filter:blur(1px)}
-.sound-corner{position:absolute;right:var(--right);top:var(--top)}
+.sound-corner{position:absolute;right:var(--right);top:var(--top);z-index:2;display:flex;align-items:center;gap:8px}
 .sound-corner button{background:#ffffffed;border:2px solid white;box-shadow:var(--shadow)}
+.sound-corner .theme-song{color:#12547a;border-radius:24px;font-size:clamp(12px,1.1vw,16px);padding:.5em .9em;min-height:36px}
+.sound-corner .theme-song[aria-pressed=true]{background:#007c69;color:white}
 .title-menu{position:absolute;inset:var(--top) auto var(--bottom) max(var(--left),5vw);display:flex;width:min(49vw,82dvh);align-items:center;justify-content:center;flex-direction:column;gap:6dvh;animation:rise .55s ease-out}
 .title-menu h1{width:100%;line-height:1}
 .title-menu h1 img{width:100%;display:block;filter:drop-shadow(0 5px 2px #18415a25) drop-shadow(0 0 24px #ffffffe6)}
@@ -397,6 +400,7 @@ th{background:#d9f0f6;color:#275a74}
   .title-menu{width:100%;left:0;justify-content:space-between;padding:7dvh 0;gap:0}
   .title-menu h1{width:94%}
   .title-menu nav{width:65%}
+  .title-menu button{font-size:clamp(15px,5vw,22px);padding-inline:1.1em}
   .title-girl{height:auto;width:100%;right:0;bottom:5%}
   .hud{flex-wrap:wrap;gap:5px;justify-content:space-between}
   .school{width:50%}

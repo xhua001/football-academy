@@ -1,4 +1,20 @@
 export type Bgm = 'campus' | 'match' | 'galgame'
+type Music = Bgm | 'theme'
+export const musicFiles = {
+  campus: './assets/audio/campus.mp3',
+  match: './assets/audio/match.mp3',
+  galgame: './assets/audio/galgame.mp3',
+  theme: './assets/audio/theme.mp3',
+} satisfies Record<Music, string>
+
+// Seconds inside the measured quiet margins. Leave a little room for MP3 padding
+// differences between decoders. Only the in-memory loop is edited.
+const loopTrim = {
+  campus: [0.11, 0.04],
+  match: [0.03, 0.01],
+  galgame: [0.15, 0.02],
+} satisfies Record<Bgm, [number, number]>
+
 export type Sfx = 'click' | 'whistle' | 'kick' | 'goal' | 'cheer' | 'levelup' | 'bond' | 'special'
 
 const scores = {
@@ -9,8 +25,8 @@ const scores = {
 
 let context: AudioContext | undefined
 let master: GainNode | undefined
-let bgm: AudioBufferSourceNode | undefined
-let track: Bgm | undefined
+type Playback = { name: Music; request: AbortController; source?: AudioBufferSourceNode }
+let current: Playback | undefined
 let muted = false
 let volume = 0.6
 
@@ -24,6 +40,11 @@ function audio() {
   }
   if (context.state === 'suspended') void context.resume().catch(() => {})
   return context
+}
+
+// Called directly from the click gesture, before React effects or any fetch.
+export function unlockAudio() {
+  return !!audio()
 }
 
 function updateGain() {
@@ -79,15 +100,18 @@ function synth(ctx: AudioContext, seconds: number) {
 }
 
 export function stopBgm() {
-  try { bgm?.stop() } catch { /* Already stopped. */ }
-  bgm = undefined
-  track = undefined
+  if (!current) return
+  const { request, source } = current
+  current = undefined
+  request.abort()
+  if (source) {
+    source.onended = null
+    try { source.stop() } catch { /* Already stopped. */ }
+    source.disconnect()
+  }
 }
 
-export function startBgm(name: Bgm) {
-  const ctx = audio()
-  if (!ctx || track === name) return
-  stopBgm()
+function synthesizedBgm(ctx: AudioContext, name: Bgm) {
   const { bpm, bass, melody } = scores[name]
   const step = 30 / bpm
   const { tone, play } = synth(ctx, melody.length * step)
@@ -99,8 +123,96 @@ export function startBgm(name: Bgm) {
       if (name === 'match') tone(time, 0.14, 150, 0.25, 38)
     }
   })
-  bgm = play(true)
-  track = name
+  return play(true)
+}
+
+function prepareLoop(source: AudioBufferSourceNode, buffer: AudioBuffer, name: Bgm) {
+  const [head, tail] = loopTrim[name]
+  const rate = buffer.sampleRate
+  const first = Math.round(rate * head)
+  const end = buffer.length - Math.round(rate * tail)
+  const fade = Math.round(rate * 0.08)
+  if (end - first <= 2 * fade) throw new Error('Invalid music loop')
+  // Blend the opening into the last 80 ms, then skip the already mixed frames
+  // on each wrap. The audio clock owns the seam even in a throttled WebView.
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const samples = buffer.getChannelData(channel)
+    for (let i = 0; i < fade; i++) {
+      const t = i / (fade - 1)
+      const j = end - fade + i
+      samples[j] = samples[j] * (1 - t) + samples[first + i] * t
+    }
+  }
+  source.loopStart = (first + fade) / rate
+  source.loopEnd = end / rate
+  source.loop = true
+  return first / rate
+}
+
+async function loadMusic(ctx: AudioContext, { name, request }: Playback) {
+  const { signal } = request
+  const timeout = setTimeout(() => request.abort(), 15000)
+  // The decoder keeps running even after a fetch abort. Bound the entire
+  // operation so a stalled decoder cannot keep the game silent indefinitely.
+  const cancelled = new Promise<never>((_, reject) => {
+    signal.onabort = () => reject(new Error('Music cancelled or timed out'))
+  })
+  async function decode() {
+    const response = await fetch(musicFiles[name], { signal })
+    if (!response.ok) throw new Error('Missing music')
+    const data = await response.arrayBuffer()
+    if (signal.aborted) throw new Error('Music cancelled')
+    return ctx.decodeAudioData(data)
+  }
+  try {
+    return await Promise.race([decode(), cancelled])
+  } finally {
+    clearTimeout(timeout)
+    signal.onabort = null
+  }
+}
+
+export async function startBgm(name: Music, onThemeEnd?: (failed: boolean) => void) {
+  if (current?.name === name) return
+  stopBgm()
+  const ctx = audio()
+  if (!ctx) {
+    if (name === 'theme') onThemeEnd?.(true)
+    return
+  }
+  const session: Playback = { name, request: new AbortController() }
+  current = session
+  try {
+    const buffer = await loadMusic(ctx, session)
+    // Comparing names alone would miss a rapid A -> B -> A switch.
+    if (current !== session) return
+    const source = ctx.createBufferSource()
+    session.source = source
+    const offset = name === 'theme' ? 0 : prepareLoop(source, buffer, name)
+    source.buffer = buffer
+    source.connect(master!)
+    source.onended = () => {
+      if (current !== session) return
+      source.disconnect()
+      if (name === 'theme') {
+        current = undefined
+        onThemeEnd?.(false)
+      } else {
+        // A loop should never end on its own.
+        session.source = synthesizedBgm(ctx, name)
+      }
+    }
+    source.start(0, offset)
+  } catch {
+    if (current !== session) return
+    session.source?.disconnect()
+    if (name === 'theme') {
+      current = undefined
+      onThemeEnd?.(true)
+    } else {
+      session.source = synthesizedBgm(ctx, name)
+    }
+  }
 }
 
 const effects = {

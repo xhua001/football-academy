@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Users,Zap} from 'lucide-react'
 import {calendar,weeklyAP} from './data/calendar'
 import {heroines} from './data/heroines'
-import {playSfx,startBgm,stopBgm,toggleMute} from './engine/audioEngine'
+import {playSfx,startBgm,stopBgm,toggleMute,unlockAudio} from './engine/audioEngine'
 import {interactWithHeroine,selectHeroineEvent} from './engine/heroineEngine'
 import {createMatch,settleMatchResult,type MatchState} from './engine/matchEngine'
 import {listSaveSlots,loadNgPlusMeta} from './engine/saveManager'
@@ -126,18 +126,24 @@ export default function App(){
   const [session,setSession]=useState(0)
   const [pendingNew,setPendingNew]=useState<GameState>()
   const toastTimer=useRef<number>()
+  const [audioStarted,setAudioStarted]=useState(false)
+  const [theme,setTheme]=useState(false)
   const scene=!game?'title':live?'match':game.completed?'graduation':'hub'
-  const track=live?'match':story||scene!=='hub'?'galgame':game!.activeView
+  const sceneMusic=live?'match':story||scene!=='hub'?'galgame':game!.activeView
+  const track=theme&&scene==='title'&&!story?'theme':sceneMusic
   const sound={muted,toggle:()=>setMuted(toggleMute())}
   const close=()=>setPanel(undefined)
   const lineup=()=>setPanel('lineup')
   const save=()=>setPanel('save')
   const gallery=()=>setPanel('gallery')
-  const audioStarted=useRef(false)
   useEffect(()=>{
-    if(audioStarted.current)startBgm(track)
-    return ()=>stopBgm()
-  },[track])
+    if(!audioStarted)return
+    void startBgm(track,failed=>{
+      setTheme(false)
+      if(failed)notify('主题曲播放失败，已切回背景音乐。')
+    })
+    return stopBgm
+  },[audioStarted,track])
   useEffect(()=>()=>window.clearTimeout(toastTimer.current),[])
 
   function notify(message:string){
@@ -163,6 +169,7 @@ export default function App(){
     return draft
   }
   function begin(g:GameState,fromSave=false){
+    setTheme(false)
     close();setLive(undefined);setStory(undefined);setPendingNew(undefined);setReport(undefined);setFocusPlayer(undefined);setTrainingPlayer(undefined)
     setSession(n=>n+1);setGame(g);setToast('')
     if(!fromSave)persist(g)
@@ -219,11 +226,17 @@ export default function App(){
   const hub=game&&scene==='hub'
   const campus=game?.activeView==='campus'
   const play=game&&{game,commit,close}
+  // Bubble so a first click on the theme selects it before we request any BGM.
   return <main onClickCapture={e=>{
-    if(!audioStarted.current){audioStarted.current=true;startBgm(track)}
     if((e.target as Element).closest('button'))playSfx('click')
+  }} onClick={()=>{
+    if(!audioStarted&&unlockAudio())setAudioStarted(true)
   }}>
-    {!game&&<TitleScreen {...sound} inherit={inherit} legacy={legacy} gallery={gallery} load={save}
+    {!game&&<TitleScreen {...sound} theme={theme} setTheme={on=>{
+      if(on&&!unlockAudio()){notify('当前环境无法播放音乐。');return}
+      if(on&&muted)notify('当前已静音，可点击右上角开启声音。')
+      setTheme(on)
+    }} inherit={inherit} legacy={legacy} gallery={gallery} load={save}
       start={g=>{
         if(readAuto()){setPendingNew(g);setPanel('restart')}
         else begin(g)

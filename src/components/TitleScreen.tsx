@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ChevronRight, Images, FolderOpen, Play, RotateCcw} from 'lucide-react'
+import {ChevronRight, Images, FolderOpen, Music, Play, RotateCcw, Square} from 'lucide-react'
 import {assetManifest, assetSources, characterSources} from '../data/assetManifest'
 import {difficulties} from '../data/difficulties'
 import {facilityDefinition} from '../engine/campusEngine'
@@ -8,7 +8,10 @@ import type {Difficulty, GameState, Legacy, Position} from '../engine/types'
 import {ArtImage, Backdrop} from '../renderer/ArtImage'
 import {cash, difficultyNames, Modal, Sound, type SoundProps} from './ui'
 
-type Props = SoundProps & {legacy?: Legacy; inherit: boolean; start: (g:GameState)=>void; load:()=>void; gallery:()=>void}
+type Props = SoundProps & {
+  legacy?: Legacy; inherit: boolean; start: (g:GameState)=>void; load:()=>void; gallery:()=>void
+  theme: boolean; setTheme: (on:boolean)=>void
+}
 
 export function TitleScreen(props: Props) {
   const [mode,setMode] = useState<'new'|'plus'|null>(props.inherit ? 'plus' : null)
@@ -22,10 +25,16 @@ export function TitleScreen(props: Props) {
     <div className="sun"/>
     <ArtImage className="title-girl" sources={characterSources('lin_qingxia','happy')}/>
     <div className="petals" aria-hidden>{Array.from({length:16},(_,i)=><i key={i} style={{left:i*7+'%',animationDelay:-i*1.39+'s',animationDuration:8+i%5+'s'}}/>)}</div>
-    <div className="sound-corner"><Sound {...props}/></div>
+    <div className="sound-corner">
+      <button className="theme-song" aria-pressed={props.theme} onClick={()=>props.setTheme(!props.theme)}>
+        {props.theme?<Square fill="currentColor"/>:<Music/>}
+        {props.theme?'停止':'播放'}主题曲《向绿茵奔跑》
+      </button>
+      <Sound {...props}/>
+    </div>
     <div className="title-menu">
       <h1><ArtImage alt="绿茵青春物语" sources={assetSources(assetManifest.ui.logo)}/></h1>
-      <nav>
+      <nav onClick={e=>{if((e.target as Element).closest('button'))props.setTheme(false)}}>
         <button className="primary" onClick={()=>setMode('new')}><Play fill="currentColor"/>开始新游戏<ChevronRight/></button>
         <button onClick={props.load}><FolderOpen/>读取存档<ChevronRight/></button>
         <button onClick={props.gallery}><Images/>回忆相册<ChevronRight/></button>

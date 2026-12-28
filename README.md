@@ -2,14 +2,30 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.8.0 · 全量玩法大拓展
+## 下载 v1.8.0 音乐版
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 31.60 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 34.60 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 打开安装包，升级时选择更新，保留原应用数据 |
+| Windows | [**下载 EXE · 39.35 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 42.36 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 直接覆盖安装。若系统拒绝同版本更新，请保留旧应用，勿卸载或清除数据 |
 
-[中文更新说明与 SHA-256 校验值](https://github.com/xhua001/football-academy/releases/tag/v1.8.0) · [升级与存档](#升级与存档) · [旧版 v1.2.0](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [旧版 v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [旧版 v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)
+[中文更新说明与历史安装包](https://github.com/xhua001/football-academy/releases/tag/v1.8.0) · [音乐版 SHA-256 校验值](releases/SHA256SUMS-v1.8.0.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏)
+
+## 在球场边听《向绿茵奔跑》
+
+![游戏标题画面，右上角可以播放主题曲《向绿茵奔跑》或切换静音](docs/runs/music-v180/title.jpg)
+
+在标题画面右上角点 **播放主题曲《向绿茵奔跑》**，就能听到完整的 2 分 07 秒主题曲。播放时背景音乐会停下，听完或点「停止主题曲」即可恢复。旁边的扬声器可以一起开关音乐和音效。
+
+四首音乐均随游戏提供，离线也能听。首次点击游戏画面后，三首背景音乐会随场景切换并循环播放。
+
+| 看板与剧情 ·《青春的光》 | 校园建设 ·《绿茵校园日常》 |
+| :---: | :---: |
+| ![开学第一周，林清夏在看板上提醒队长查看训练表](docs/runs/music-v180/hub.jpg) | ![校园建设界面，球员在训练场周围活动](docs/runs/music-v180/campus.jpg) |
+| **比赛实况 ·《绿茵竞逐》** | **进球瞬间 · 青禾中学先下一城** |
+| ![青禾中学迎战南山实验中学，可在场边调整战术和换人](docs/runs/music-v180/match.jpg) | ![第 2 分钟，李明宇破门，青禾中学 1 比 0 领先](docs/runs/music-v180/goal.jpg) |
+
+《青春的光》也会在标题画面和毕业典礼响起。若背景音乐加载或播放失败，游戏会自动使用原有的合成配乐。
 
 ## v1.8.0 美术更新 · 七张青春回忆
 
@@ -21,7 +37,9 @@
 | :---: | :---: |
 | ![队长在队友的欢呼中捧杯](public/assets/cg/champion.webp) | ![林清夏把贴着两只小熊的队务簿交给队长](public/assets/cg/lin_qingxia.webp) |
 
-本次沿用 **v1.8.0**，上方下载链接提供重绘版。已有解锁记录继续有效。Android 版本码仍为 4，若设备不允许同版本覆盖，请保留原应用和数据。需要原画面可下载 [原版 EXE](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Windows.exe) 和 [原版 APK](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Android.apk)。
+音乐版包含以上七张插画，已有解锁记录继续有效。若要下载之前的 v1.8.0，可选择重绘版（[EXE](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Art-Windows.exe) / [APK](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Art-Android.apk)）或最初发布的原版（[EXE](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Windows.exe) / [APK](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Original-Android.apk)）。
+
+更早的版本也可下载 [v1.2.0](https://github.com/xhua001/football-academy/releases/tag/v1.2.0) · [v1.1.0](https://github.com/xhua001/football-academy/releases/tag/v1.1.0) · [v1.0.0](https://github.com/xhua001/football-academy/tree/v1.0.0/releases)。
 
 ## v1.3.0 – v1.8.0 核心新增玩法
 
@@ -80,18 +98,20 @@
 | :---: | :---: | :---: |
 | ![球员装配推射技能后的属性加成与球队背包](docs/runs/league-expedition-1222/skills.jpg) | ![五轮结束后的联赛积分榜与个人奖项](docs/runs/league-expedition-1222/league.jpg) | ![毕业合影与三年生涯结算](docs/runs/cg-v180/graduation-tall.jpg) |
 
-毕业页截图来自 v1.8.0 美术更新，探险截图来自 v1.2.0，其他游戏截图沿用 v1.1.0。截图均使用模拟存档。另可查看[校园看板](docs/runs/league-expedition-1222/home.jpg)和[射手榜](docs/runs/league-expedition-1222/goals.jpg)。
+标题、看板、校园建设、比赛实况和进球画面截自 v1.8.0 音乐版。毕业页来自 v1.8.0 美术更新，探险画面来自 v1.2.0，布阵、技能、联赛和[射手榜](docs/runs/league-expedition-1222/goals.jpg)沿用 v1.1.0。游玩截图均使用演示存档。
 
 ## 升级与存档
 
 升级前请在旧版用空闲手动槽留一份存档，关闭旧版后再启动新版。原有探险通关数和首通记录继续保留。v1.1.0 已通关前三关的队伍可直接挑战第 4 关迷雾森林。旧档保留本周剩余 AP，下周恢复到 10 点。联赛积分继续保留，旧档缺少的个人数据从下一轮起统计。避免用旧版覆盖已升级的存档。
 
 - **Windows** 直接运行新版 EXE。此文件未做 Authenticode 签名。与旧 EXE 使用相同的浏览器资料目录和默认端口 41819。若存档未显示，请先确认旧版已关闭、端口未被占用，并沿用原浏览器。下方开发启动器默认使用另一个端口，存档分开保存。
-- **Android** 从本项目 v1.0.0 或 v1.1.0 升级时，请直接覆盖安装，保留应用数据。新旧 APK 包名与签名一致，v1.2.0 为 Release 构建，沿用旧版调试签名证书。若系统拒绝更新，请先核对原安装来源，保留旧应用和数据。
+- **Android** 音乐版沿用 v1.8.0 的包名、签名证书和版本码 4。APK 为 Release 构建，继续使用旧版调试签名证书。请直接覆盖安装，若系统拒绝更新，请保留旧应用和数据。
 
 ## 从源码启动游戏
 
-先安装带 npm 的 Node.js 长期支持版。
+从 [main 分支下载包含四首音乐的源码](https://github.com/xhua001/football-academy/archive/refs/heads/main.zip)。原 `v1.8.0` 标签保持不变，Release 页面自动生成的 Source code 仍对应最初发布的版本。
+
+解压后，确认已安装带 npm 的 Node.js 长期支持版。
 
 - **Windows 玩家**可双击项目根目录的 `启动游戏.bat`。首次安装依赖需要联网。启动器按需构建并打开默认浏览器。游玩时保留窗口，退出前先存档，再关闭窗口。
 - **本地开发**时，在项目根目录首次运行 `npm install`，再运行 `npm run dev`，打开终端显示的地址。
