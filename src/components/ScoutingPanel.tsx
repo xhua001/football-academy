@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Compass, Sparkles, UserPlus, X } from 'lucide-react'
 import { statKeys } from '../data/players'
 import {
-  canRunScout, dismissScoutOffer, runScout, scoutTierList, scoutTiers, signScoutCandidate,
+  canRunScout, dismissScoutOffer, runScout, scoutCost, scoutTierList, scoutTiers, signScoutCandidate,
   type ScoutTargetPosition, type ScoutTierId,
 } from '../engine/scoutingEngine'
 import { cash, gradeNames, labels, playerName, QPortrait, Quality, rating, traitName, type PlayProps } from './ui'
@@ -95,13 +95,14 @@ export function ScoutingPanel({ game: g, commit }: Pick<PlayProps, 'game' | 'com
     <div className="cards scout-tiers">
       {scoutTierList.map(cfg => {
         const check = canRunScout(g, cfg.id)
+        const cost = scoutCost(g, cfg.id)
         return <article key={cfg.id} className={'card' + (cfg.id === 'elite' ? ' highlight' : '')}>
           <div className="row wrap">
             <h3>{cfg.name}</h3>
             <span className="badge">{cfg.minReputation ? `需人气 ${cfg.minReputation}` : '初始开放'}</span>
           </div>
           <small>{cfg.summary}</small>
-          <b>费用 {cash(cfg.cost)} · 1 AP</b>
+          <b>费用 {cash(cost)}{cost === 0 && cfg.cost > 0 && `（人脉球探首免，原价 ${cash(cfg.cost)}）`} · 1 AP</b>
           <small>概率参考：{cfg.allSrPlus
             ? `SR ${Math.round(cfg.srChance * 100)}% / SSR ${Math.round(cfg.ssrChance * 100)}%`
             : `R ${Math.round((1 - cfg.srChance - cfg.ssrChance) * 100)}% / SR ${Math.round(cfg.srChance * 100)}% / SSR ${Math.round(cfg.ssrChance * 100)}%`}

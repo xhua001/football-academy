@@ -2,14 +2,14 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.9.0 · 成就殿堂与梦幻约战
+## 下载 v1.9.1 · 质量修复与双端体验优化
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 39.37 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.0/FootballAcademy-v1.9.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 42.38 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.0/FootballAcademy-v1.9.0-Android.apk) | 打开安装包直接覆盖更新，保留原应用存档 |
+| Windows | [**下载 EXE · 39.37 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.1/FootballAcademy-v1.9.1-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 42.38 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.1/FootballAcademy-v1.9.1-Android.apk) | 打开安装包直接覆盖更新，保留原应用存档 |
 
-[中文更新说明](https://github.com/xhua001/football-academy/releases/tag/v1.9.0) · [SHA-256 校验值](releases/SHA256SUMS-v1.9.0.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏) · [旧版 v1.8.0](https://github.com/xhua001/football-academy/releases/tag/v1.8.0)
+[中文更新说明](https://github.com/xhua001/football-academy/releases/tag/v1.9.1) · [SHA-256 校验值](releases/SHA256SUMS-v1.9.1.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏) · [旧版 v1.9.0](https://github.com/xhua001/football-academy/releases/tag/v1.9.0) · [旧版 v1.8.0](https://github.com/xhua001/football-academy/releases/tag/v1.8.0)
 
 ## v1.9.0 黄金留存三件套
 
@@ -113,11 +113,11 @@
 升级前请在旧版用空闲手动槽留一份存档，关闭旧版后再启动新版。原有探险通关数和首通记录继续保留。v1.1.0 已通关前三关的队伍可直接挑战第 4 关迷雾森林。旧档保留本周剩余 AP，下周恢复到 10 点。联赛积分继续保留，旧档缺少的个人数据从下一轮起统计。避免用旧版覆盖已升级的存档。
 
 - **Windows** 直接运行新版 EXE。此文件未做 Authenticode 签名。与旧 EXE 使用相同的浏览器资料目录和默认端口 41819。若存档未显示，请先确认旧版已关闭、端口未被占用，并沿用原浏览器。下方开发启动器默认使用另一个端口，存档分开保存。
-- **Android** 音乐版沿用 v1.8.0 的包名、签名证书和版本码 4。APK 为 Release 构建，继续使用旧版调试签名证书。请直接覆盖安装，若系统拒绝更新，请保留旧应用和数据。
+- **Android** v1.9.1 沿用历史同包名与调试签名证书（`versionCode 6` / `versionName 1.9.1`，Release 构建）。请直接覆盖安装，保留原应用数据。
 
 ## 从源码启动游戏
 
-从 [main 分支下载包含四首音乐的源码](https://github.com/xhua001/football-academy/archive/refs/heads/main.zip)。原 `v1.8.0` 标签保持不变，Release 页面自动生成的 Source code 仍对应最初发布的版本。
+从 [v1.9.1 标签](https://github.com/xhua001/football-academy/releases/tag/v1.9.1) 或 [main 分支](https://github.com/xhua001/football-academy/archive/refs/heads/main.zip) 下载完整源码（含四首音乐与重绘 CG）。
 
 解压后，确认已安装带 npm 的 Node.js 长期支持版。
 
@@ -136,4 +136,4 @@
 
 ## 替换美术
 
-先备份原图，再按 [美术复绘与替换指南](docs/codex_art_prompts.md) 的尺寸、格式和透明度要求，在 `public/assets/` 下同名替换。设施图还需核对 `facilities/facilityAnchors.json` 的锚点与占地。替换后运行 `npm test`，再进游戏检查裁切和遮挡。
+先备份原图，再按 [美术复绘与替换指南](docs/codex_art_prompts.md) 的尺寸、格式和透明度要求，在 `public/assets/` 下同名替换。设施图还需核对 `facilities/facilityAnchors.json` 的锚点与占地。替换后运行 `python scripts/verify_art_assets.py` 与 `npm test`，再进游戏检查裁切和遮挡。

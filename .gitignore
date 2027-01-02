@@ -4,6 +4,8 @@ dist-win/
 .local/
 coverage/
 raw_ai_assets/
+video_production/
+suno_candidates/
 *.tsbuildinfo
 android/.gradle/
 android/build/

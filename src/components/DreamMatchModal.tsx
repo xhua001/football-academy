@@ -4,7 +4,7 @@ import {
   exportSquadCode, importSquadCode, presetDreamCodes, simulateDreamMatch, type DreamMatchReport,
 } from '../engine/squadShareEngine'
 import type { GameState } from '../engine/types'
-import { downloadPosterPng, renderSquadPosterCanvas, type PosterMode } from '../renderer/posterRenderer'
+import { renderPosterDataUrl, savePosterPng, type PosterMode } from '../renderer/posterRenderer'
 import { Modal, Tabs } from './ui'
 
 const tabs = { match: '跨校阵容码约战', poster: '荣耀海报导出' }
@@ -31,35 +31,40 @@ function MatchReport({ report: r }: { report: DreamMatchReport }) {
 }
 
 function PosterPreview({ game, mode, change }: { game: GameState; mode: PosterMode; change: (mode: PosterMode) => void }) {
-  const preview = useRef<HTMLDivElement>(null)
-  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
-  useLayoutEffect(() => {
-    const container = preview.current!
+  const { previewUrl, error } = useMemo(() => {
+    try { return { previewUrl: renderPosterDataUrl(game, mode), error: '' } }
+    catch (e) { return { previewUrl: '', error: message(e) } }
+  }, [game, mode])
+  useLayoutEffect(() => { setNotice('') }, [game, mode])
+  async function save() {
+    setSaving(true)
     setNotice('')
     try {
-      container.replaceChildren(renderSquadPosterCanvas(game, mode))
-      setError('')
+      const { method, fileName } = await savePosterPng(game, mode)
+      if (method === 'share') setNotice('已交给系统分享 ' + fileName)
+      else if (method === 'download') setNotice('已请求下载 ' + fileName)
+      else setNotice('请长按海报预览图，选择“保存图片”。')
     } catch (e) {
-      setError(message(e))
+      if (!(e && typeof e === 'object' && 'name' in e && e.name === 'AbortError')) setNotice(message(e))
+    } finally {
+      setSaving(false)
     }
-    return () => container.replaceChildren()
-  }, [game, mode])
-  function download() {
-    try { setNotice('已请求下载 ' + downloadPosterPng(game, mode)) }
-    catch (e) { setNotice(message(e)) }
   }
   return <div className="dream-poster">
-    <div className="poster-preview" ref={preview} role="img" aria-label={modes[mode] + '海报预览'}/>
+    <div className="poster-preview">
+      {previewUrl && <img src={previewUrl} alt={modes[mode] + '海报预览'}/>}
+    </div>
     <div className="stack">
       <div className="row wrap">
         {(['lineup', 'graduation'] as const).map(key =>
-          <button key={key} aria-pressed={key === mode} onClick={() => change(key)}>{modes[key]}</button>)}
+          <button key={key} disabled={saving} aria-pressed={key === mode} onClick={() => change(key)}>{modes[key]}</button>)}
       </div>
       <small>1080 × 1520 · 本地生成 PNG
         {mode === 'graduation' && !game.completed && <><br/>毕业典礼后可显示最终评分和双结局。</>}
       </small>
-      <button className="primary" disabled={!!error} onClick={download}><Download/>保存 PNG 海报</button>
+      <button className="primary" disabled={saving || !previewUrl} onClick={save}><Download/>保存 PNG 海报</button>
       {error && <small className="red" role="alert">{error}</small>}
       {notice && <small role="status">{notice}</small>}
     </div>
@@ -80,14 +85,16 @@ export function DreamMatchModal({ game, close, initialTab = 'match' }: Props) {
     try { return { code: exportSquadCode(game), error: '' } }
     catch (e) { return { code: '', error: message(e) } }
   }, [game])
+  useLayoutEffect(() => { setFeedback('') }, [tab, share.code])
 
   async function copy() {
+    const field = own.current
+    if (!field) return
     try {
       await navigator.clipboard.writeText(share.code)
-      setFeedback('已复制阵容码')
+      if (field === own.current && field.value === share.code) setFeedback('已复制阵容码')
     } catch {
-      const field = own.current
-      if (!field) return
+      if (field !== own.current || field.value !== share.code) return
       field.focus()
       field.select()
       field.setSelectionRange(0, field.value.length)
@@ -130,7 +137,10 @@ export function DreamMatchModal({ game, close, initialTab = 'match' }: Props) {
             </div>
           </section>
           <section className="card">
-            <h3><label htmlFor="dream-other">对手阵容码</label></h3>
+            <div className="row wrap">
+              <h3><label htmlFor="dream-other">对手阵容码</label></h3>
+              <button className="soft" disabled={!input} onClick={() => fill('')}>清空</button>
+            </div>
             <textarea id="dream-other" className="dream-code" rows={3} spellCheck={false} autoCapitalize="off"
               placeholder="粘贴好友的 FA1: 阵容码，或选择传奇队" value={input} onChange={e => fill(e.target.value)}/>
             <div className="row wrap"><small>传奇队</small>

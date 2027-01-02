@@ -21,14 +21,26 @@ export function getUnlockedCheers(state: GameState): UnlockedCheer[] {
   return list
 }
 
+const albumLimit = 60
+
+function trimAlbum(memories: AlbumMemory[]): AlbumMemory[] {
+  let excess = memories.length - albumLimit
+  if (excess <= 0) return memories
+  // Keep insertion order. Only drop milestones if they alone exceed the limit.
+  const kept = memories.filter(memory => {
+    if (excess <= 0 || memory.category !== 'match') return true
+    excess--
+    return false
+  })
+  return kept.slice(-albumLimit)
+}
+
 export function recordAlbumMemory(state: GameState, entry: AlbumMemory): boolean {
   state.youthAlbum ??= []
   if (state.youthAlbum.some(m => m.id === entry.id)) return false
   state.youthAlbum.push({ ...entry })
-  if (state.youthAlbum.length > 60) {
-    state.youthAlbum = state.youthAlbum.slice(-60)
-  }
-  return true
+  state.youthAlbum = trimAlbum(state.youthAlbum)
+  return state.youthAlbum.at(-1)?.id === entry.id
 }
 
 const validCategories = new Set<AlbumMemory['category']>(['trophy', 'match', 'bond', 'award', 'cup'])
@@ -50,5 +62,5 @@ export function hydrateAlbum(state: GameState, raw: unknown) {
       list.push({ id: o.id, year: y, week: w, title: o.title, detail: o.detail, category: cat })
     }
   }
-  state.youthAlbum = list.slice(-60)
+  state.youthAlbum = trimAlbum(list)
 }

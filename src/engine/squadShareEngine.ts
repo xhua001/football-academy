@@ -101,11 +101,20 @@ function position(value: unknown): value is Position {
   return value === 'GK' || value === 'DF' || value === 'MF' || value === 'FW'
 }
 
+function parseName(value: unknown, label: string): string {
+  if (typeof value !== 'string' || /[\u0000-\u001F\u007F]/.test(value)) throw new Error(label + '无效，不能含控制字符')
+  const trimmed = value.trim()
+  if (!trimmed || [...trimmed].length > 12) throw new Error(label + '应为 1 至 12 个字')
+  return trimmed
+}
+
 function parsePlayer(value: unknown, i: number): SharedSquadPlayer {
   const label = '第 ' + (i + 1) + ' 名球员的'
-  if (!record(value) || typeof value.name !== 'string' || !value.name.trim()) throw new Error(label + '姓名无效')
-  const { name, position: role, secondaryPosition, quality, level, awakening, traits, stats } = value
+  if (!record(value)) throw new Error(label + '数据无效')
+  const name = parseName(value.name, label + '姓名')
+  const { position: role, secondaryPosition, quality, level, awakening, traits, stats } = value
   if (!position(role) || (secondaryPosition !== undefined && !position(secondaryPosition))) throw new Error(label + '位置无效')
+  if (secondaryPosition === role) throw new Error(label + '副位置不能与主位置相同')
   if (quality !== 'R' && quality !== 'SR' && quality !== 'SSR') throw new Error(label + '品质无效')
   if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 30) throw new Error(label + '等级应为 1 至 30')
   const skill = typeof awakening === 'string' ? findAwakening(awakening) : undefined
@@ -118,7 +127,7 @@ function parsePlayer(value: unknown, i: number): SharedSquadPlayer {
     return n
   })
   return {
-    name, position: role, quality, level, traits: cleanTraits(traits), stats: checked,
+    name, position: role, quality, level, traits, stats: checked,
     ...(secondaryPosition && { secondaryPosition }), ...(skill && { awakening: skill.id }),
   }
 }
@@ -138,14 +147,19 @@ export function importSquadCode(code: string): SharedSquadPayload {
     throw new Error('阵容码损坏，无法解码或解析数据')
   }
   if (!record(data) || data.v !== 1) throw new Error('不支持此阵容码版本')
-  const { schoolName, formation, year, trophies, ovr, players } = data
-  if (typeof schoolName !== 'string' || !schoolName.trim() || [...schoolName].length > 12) throw new Error('校名应为 1 至 12 个字')
+  const schoolName = parseName(data.schoolName, '校名')
+  const { formation, year, trophies, ovr, players } = data
   if (typeof formation !== 'string' || !Object.hasOwn(formations, formation)) throw new Error('阵型无效')
   if (year !== 1 && year !== 2 && year !== 3) throw new Error('学年无效')
   if (typeof trophies !== 'number' || !Number.isSafeInteger(trophies) || trophies < 0) throw new Error('奖杯数无效')
   if (typeof ovr !== 'number' || !Number.isSafeInteger(ovr) || ovr < 1) throw new Error('球队总评无效')
   if (!Array.isArray(players) || players.length !== 11) throw new Error('阵容必须包含 11 名首发球员')
-  return { v: 1, schoolName, formation: formation as FormationId, year, trophies, ovr, players: players.map(parsePlayer) }
+  const squad = players.map(parsePlayer)
+  // Count carriers before truncating traits. One player may have both exclusive traits.
+  const carriers = squad.filter(p => p.traits.includes('goal_machine') || p.traits.includes('true_leader'))
+  if (carriers.length > 1) throw new Error('阵容中最多只能有一名球员拥有主角专属特技')
+  for (const player of squad) player.traits = cleanTraits(player.traits)
+  return { v: 1, schoolName, formation: formation as FormationId, year, trophies, ovr, players: squad }
 }
 
 function showcase(schoolName: string, formation: FormationId, names: string, base: number) {

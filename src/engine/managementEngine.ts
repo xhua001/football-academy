@@ -122,14 +122,27 @@ export function sponsorPayout(sponsor: typeof sponsors[number], level: number) {
   return { funds: Math.round(sponsor.funds * factor), points: Math.round(sponsor.points * factor) }
 }
 
+function discountedUpkeep(state: GameState, baseUpkeep: number, level: number) {
+  const perkRate = state.activePerks?.includes('upkeep_cut') ? 0.8 : 1
+  return baseUpkeep * level * (1 - passiveBonuses(state).discount) * perkRate
+}
+
+export function facilityBaseUpkeep(state: GameState, baseUpkeep: number, level: number): number {
+  return Math.round(discountedUpkeep(state, baseUpkeep, level))
+}
+
+export function facilityWeeklyUpkeep(state: GameState, baseUpkeep: number, level: number): number {
+  return Math.round(discountedUpkeep(state, baseUpkeep, level) * (state.week === 25 ? 2 : 1))
+}
+
 export function weeklyBudget(state: GameState) {
   if (state.completed) throw new Error('已毕业')
   const campus = getCampusBonuses(state)
   const bond = passiveBonuses(state)
   const maintenance = state.facilities.reduce((sum, p) =>
     sum + facilityDefinition(p.facilityId).upkeep * p.level, 0)
-  const upkeepRate = state.activePerks?.includes('upkeep_cut') ? 0.8 : 1
-  const upkeep = Math.round(maintenance * (1 - bond.discount) * (state.week === 25 ? 2 : 1) * upkeepRate)
+  // Round the aggregate once, after discounts and the week 25 multiplier.
+  const upkeep = facilityWeeklyUpkeep(state, maintenance, 1)
   const coach = getActiveCoach(state)
   const monthEnd = calendar[state.week - 1].month !== calendar[state.week]?.month
   const monthlySubsidy = monthEnd ? Math.round(2000 * (1 + campus.monthlyBonus)) : 0

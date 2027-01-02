@@ -6,7 +6,7 @@ import {consumables} from '../data/consumables'
 import {heroines} from '../data/heroines'
 import {activities,sponsors} from '../data/sponsors'
 import {detectActiveCombos} from '../engine/campusEngine'
-import {canRecruitCoach,cancelSponsor,previewActivity,recruitCoach,renewSponsor,runActivity,
+import {canRecruitCoach,cancelSponsor,coachTerms,previewActivity,recruitCoach,renewSponsor,runActivity,
   selectCoach,signSponsor,sponsorPayout,sponsorSlots,weeklyBudget} from '../engine/managementEngine'
 import {evaluateMissions} from '../engine/missionEngine'
 import {scanWeeklyOpportunities} from '../engine/opportunityEngine'
@@ -119,13 +119,15 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
   const spring=[25,26].includes(g.week)
   const milestone=nextMilestone(g)
   const claimableMissions=evaluateMissions(g).claimableCount
+  const coachDiscount=g.activePerks?.includes('coach_discount')&&<span className="badge">75折</span>
 
   function appoint(c:CoachDefinition,hired:boolean){
     if(!commit(s=>hired?selectCoach(s,c.id):recruitCoach(s,c.id)))return
+    const {signingFee,monthlySalary}=coachTerms(g,c)
     setNotice({title:'教练履新确认卡',body:<>
       <h3>{c.name} · {c.title}</h3><p>{strengths(c)}</p>
       <p>中场 · {c.halftimeTactic.name}　{c.halftimeTactic.description}</p>
-      <small>{hired?'免费切换':'已付签字费 '+cash(c.signingFee)+' · 1 AP'}　月薪 {cash(c.monthlySalary)}</small>
+      <small>{hired?'免费切换':'已付签字费 '+cash(signingFee)+' · 1 AP'}　月薪 {cash(monthlySalary)} {coachDiscount}</small>
     </>})
   }
   function sign(s:typeof sponsors[number],level:number){
@@ -171,7 +173,7 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
           <span>基础补贴 {cash(bill.baseSubsidy)} · 设施 {cash(bill.facilityIncome)}</span>
           <span>月补贴 {cash(bill.monthlySubsidy)} · 赞助 {cash(bill.sponsorIncome)}{bill.fanIncome>0&&' · 粉丝周边 '+cash(bill.fanIncome)}</span>
           <b>训练点 +{bill.points}</b>
-          <small>顾明月 · 建设与维护减免 {percent(bond.discount)}{g.week===25&&' · 检修费翻倍'}</small>
+          <small>顾明月 · 建设与维护减免 {percent(bond.discount)}{g.activePerks?.includes('upkeep_cut')&&' · 精明后勤 -20%'}{g.week===25&&' · 检修费翻倍'}</small>
           {(bill.salaryShortfall>0||bill.upkeepShortfall>0)&&<b className="red">经费缺口 {cash(bill.salaryShortfall+bill.upkeepShortfall)}</b>}
         </article>
         <article className="card"><h3>{due}</h3>
@@ -188,6 +190,7 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
     </div>}
     {tab==='coach'&&<div className="cards coach-grid">{coaches.map(c=>{
       const active=g.activeCoachId===c.id,hired=g.hiredCoachIds.includes(c.id)
+      const {signingFee,monthlySalary}=coachTerms(g,c)
       return <article className={'card'+(active?' highlight':'')} key={c.id}>
         <div className="row"><ArtImage className="coach-face" sources={assetSources(v2Assets.coaches[c.id])}/>
           <div><h3>{c.name} {active&&'· 在任'}</h3><span className="badge">{c.tier?'T'+c.tier+' · ':''}{c.title}</span></div>
@@ -196,7 +199,7 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
         <small>中场 · {c.halftimeTactic.name}　{c.halftimeTactic.description}</small>
         <small>{c.requiredReputation?'人气 '+g.reputation+' / '+c.requiredReputation:'初始开放'}
           {c.unlockTrophy==='city_cup'?' 或城市赛冠军':c.unlockTrophy?' 或全国赛四强':''}</small>
-        <b>签字费 {cash(c.signingFee)} · 月薪 {cash(c.monthlySalary)}</b>
+        <b>签字费 {cash(signingFee)} · 月薪 {cash(monthlySalary)} {coachDiscount}</b>
         <button className="soft" disabled={active||(!hired&&!canRecruitCoach(g,c.id))} onClick={()=>appoint(c,hired)}>
           {active?'现任主教练':hired?'免费切换上任':'招募并上任 · 1 AP'}</button>
       </article>

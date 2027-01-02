@@ -3,7 +3,7 @@ import {Crosshair,Minus,Plus,Hammer,Move,ArrowUp,Trash2,ClipboardList,Sparkles} 
 import {demolishFacility,detectActiveCombos,facilityDefinition,moveFacility,occupiedCells,purchaseFacility,upgradeFacility} from '../engine/campusEngine'
 import {findCampusEvent} from '../engine/campusEventsEngine'
 import {combos,type Combo} from '../data/combos'
-import {weeklyBudget} from '../engine/managementEngine'
+import {facilityBaseUpkeep,facilityWeeklyUpkeep,weeklyBudget} from '../engine/managementEngine'
 import {evaluateMissions} from '../engine/missionEngine'
 import {HealthCapsules,type HealthProps} from './GalgameHubView'
 import {passiveBonuses} from '../engine/heroineEngine'
@@ -134,7 +134,8 @@ export function CampusView({game:g,commit,inspect,openEvent,openMissions}:Omit<P
       </>:<>
         <button className="primary" onClick={()=>setBuild(true)}><Hammer/>建造</button>
         {f&&definition&&<>
-          <div className="facility-detail"><b>{definition.name} Lv.{f.level} · 本周维护 {cash(price(definition.upkeep*f.level*(g.week===25?2:1)))}</b>
+          <div className="facility-detail"><b>{definition.name} Lv.{f.level} · 维护 {cash(facilityBaseUpkeep(g,definition.upkeep,f.level))}/周
+            {g.week===25&&' · 本周检修 '+cash(facilityWeeklyUpkeep(g,definition.upkeep,f.level))}</b>
             <small>{describeBonus(definition.bonus,f.level)}
               {definition.cost>0&&f.level<3&&' → Lv.'+(f.level+1)+' '+describeBonus(definition.bonus,f.level+1)}</small>
             {combos.filter(c=>c.requires.some(id=>id===f.facilityId)).map(c=>

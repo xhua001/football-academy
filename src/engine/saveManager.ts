@@ -23,7 +23,7 @@ import { bondLevel } from './heroineEngine'
 import { officialWeek } from './seasonEngine'
 import { autoBestLineup, createInitialGameState, createProtagonist, validateLineup } from './protagonist'
 import { fixture, homeId, newLeague } from './tournaments'
-import type { GameState, Grade, Player, Position, SchoolLeagueState, Stats } from './types'
+import type { AlumniEntry, GameState, Grade, Player, Position, SchoolLeagueState, Stats } from './types'
 
 export interface StorageLike {
   getItem(key: string): string | null
@@ -37,6 +37,7 @@ export interface NgPlusMeta {
   legacyFundsBonus: number
   // The season engine awards the legend's gene. A UI can also store the full player.
   legacyPlayer: Stats | Player | null
+  alumniWall?: AlumniEntry[]
 }
 
 type Data = Record<string, unknown>
@@ -188,6 +189,7 @@ export function migrateGameState(raw: unknown): GameState {
   for (const key of ['funds', 'trainingPoints', 'reputation', 'graduationScore'] as const) {
     s[key] = number(data[key], s[key])
   }
+  s.graduationScore = Math.max(0, Math.trunc(s.graduationScore))
   for (const key of ['completed', 'playedThisWeek', 'leaguePodium'] as const) s[key] = data[key] === true
   for (const key of ['unlockedCGs', 'unlockedEndings', 'badges', 'clearedRivalIds'] as const) s[key] = strings(data[key])
   s.trophies = strings(data.trophies).filter((id): id is GameState['trophies'][number] =>
@@ -339,9 +341,11 @@ export function saveNgPlusMeta(meta: NgPlusMeta, storage?: StorageLike) {
 export function loadNgPlusMeta(storage?: StorageLike): NgPlusMeta {
   const meta = read(metaKey, storage) ?? {}
   const legacy = meta.legacyPlayer
+  const alumni = parseAlumniList(meta.alumniWall).slice(0, 8)
   return {
     unlockedEndings: strings(meta.unlockedEndings), unlockedCGs: strings(meta.unlockedCGs),
     legacyFundsBonus: number(meta.legacyFundsBonus),
     legacyPlayer: isData(legacy) ? (isData(legacy.stats) ? player(legacy, 0) : stats(legacy)) : null,
+    ...(alumni.length > 0 && { alumniWall: alumni }),
   }
 }

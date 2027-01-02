@@ -1,4 +1,4 @@
-"""Validate the actual runtime asset manifest against a public directory."""
+"""Validate 130 runtime asset paths (93 original and 37 v2) against a public directory."""
 
 import argparse
 from hashlib import sha256
@@ -39,7 +39,7 @@ V2_COUNTS = dict(
 
 
 def load_data():
-    """Run the project's three data modules in memory, without Vite or emitted JS."""
+    """Run the project's five data modules in memory, without Vite or emitted JS."""
     script = """
     const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
     const modules = new Map();
@@ -95,7 +95,7 @@ def _raster(path, group):
             if alpha.getextrema() != (0, 255) or transparent_fraction < 0.01:
                 raise ValueError("Missing opaque artwork or transparent background")
             if group == "characters":
-                px = image.getdata()
+                px = getattr(image, "get_flattened_data", image.getdata)()
                 chroma = sum(1 for r, g, b, a in px if a > 0 and g > 150 and g - max(r, b) > 60)
                 if chroma > 50:
                     raise ValueError(f"Residual green-screen pixels detected: {chroma}")

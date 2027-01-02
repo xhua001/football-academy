@@ -64,6 +64,7 @@ function WeeklyReport({game:g,report:r,close,inspect,jump}:{
   const suspended=g.roster.filter(p=>p.suspendedWeeks)
   const rows=[
     ['基础补贴',r.baseSubsidy],['设施周收入',r.facilityIncome],['月度补贴',r.monthlySubsidy],
+    ['粉丝周边分红',r.fanIncome],
     ['赞助到账',r.sponsorIncome],['考试奖励',r.examReward],['设施维护实付',r.upkeepShortfall-r.upkeep],
     ['主教练月薪实付',r.salaryShortfall-r.coachSalary],['本周约赛费',-r.practiceFee]
   ] as const
@@ -327,7 +328,8 @@ export default function App(){
     </>)}
     {panel==='dream'&&game&&<DreamMatchModal game={game} initialTab={game.completed?'poster':'match'}
       close={()=>setPanel(game.completed?undefined:'schedule')}/>}
-    {panel==='report'&&game&&report&&<WeeklyReport game={game} report={report} inspect={inspect} jump={setPanel}
+    {panel==='report'&&game&&report&&<WeeklyReport game={game} report={report} inspect={inspect}
+      jump={p=>p==='manage'?openManagement('ledger'):setPanel(p)}
       close={()=>{setReport(undefined);close()}}/>}
     {toast&&<div className="toast" role="status">{toast}</div>}
   </main>

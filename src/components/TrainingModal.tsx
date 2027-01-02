@@ -2,9 +2,9 @@ import {useEffect,useRef,useState,type MouseEvent} from 'react'
 import {ArrowRight,ChevronsRight,Footprints,Goal,HeartPulse,Shield,Target,Trophy,User,Users,Zap} from 'lucide-react'
 import {assetManifest,characterSources,v2Assets} from '../data/assetManifest'
 import {consumables} from '../data/consumables'
-import {difficulties} from '../data/difficulties'
 import {heroines} from '../data/heroines'
 import {statKeys} from '../data/players'
+import {seasonRules} from '../engine/achievementEngine'
 import {playSfx} from '../engine/audioEngine'
 import {getActiveCoach} from '../engine/managementEngine'
 import {expNeed,previewTrain,smartAllocate,train,useConsumable,type TrainingPreview,type TrainingReport} from '../engine/progressionEngine'
@@ -38,7 +38,7 @@ function restReason(p:Player){
 
 function PlayerGrid({game:g,target,choose}:{game:GameState;target:string;choose:(id:string)=>void}){
   const [sort,setSort]=useState<keyof typeof sorters>('位置')
-  const line=difficulties[g.difficulty].redline
+  const line=seasonRules(g.difficulty,g.challengeModifiers).redline
   return <section className="drill-picker">
     <div className="row wrap"><b>选择特训球员</b>
       {(Object.keys(sorters) as (keyof typeof sorters)[]).map(key=>
@@ -203,6 +203,7 @@ function Settlement({game:g,commit,report,efficiency,openRoster,again,close}:Tra
   report:TrainingReport;efficiency:number;again:()=>void
 }){
   const {entries,stat}=report
+  const line=seasonRules(g.difficulty,g.challengeModifiers).redline
   const player=(e:Row)=>g.roster.find(p=>p.id===e.playerId)!
   const upgraded=entries.filter(e=>e.levelAfter>e.levelBefore)
   const tired=entries.filter(e=>e.injured||e.fatigueAfter>70)
@@ -247,10 +248,10 @@ function Settlement({game:g,commit,report,efficiency,openRoster,again,close}:Tra
       <small>疲劳超过 70 建议休息。补给无法缩短伤停时间。</small>
     </section>}
     {study.length>0&&<section>
-      <h3 className="red">学业红线预警 · 训后低于 {difficulties[g.difficulty].redline} 分</h3>
+      <h3 className="red">学业红线预警 · 训后低于 {line} 分</h3>
       <p>{study.map(e=>{
         const p=player(e)
-        return playerName(p)+'（当前 '+p.academics+(p.academics>=difficulties[g.difficulty].redline?'，已恢复':'')+'）'
+        return playerName(p)+'（当前 '+p.academics+(p.academics>=line?'，已恢复':'')+'）'
       }).join('、')}</p>
       <small>学业仍低于红线时，可安排考前通宵答疑班，或去名册使用核桃牛奶。</small>
     </section>}

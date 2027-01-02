@@ -1,11 +1,9 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {BookOpen,Compass,Hammer,Plus} from 'lucide-react'
 import {consumables} from '../data/consumables'
-import {difficulties} from '../data/difficulties'
 import {statKeys,type Player} from '../data/players'
 import {traits} from '../data/traits'
-import {getCampusBonuses} from '../engine/campusEngine'
-import {passiveBonuses} from '../engine/heroineEngine'
+import {examRequirements} from '../engine/seasonEngine'
 import {equippedPlayer,gearSlots,items,loadoutResonance,skillLimit} from '../engine/loadout'
 import {allocateStat,expNeed,smartAllocate,statCap,useConsumable} from '../engine/progressionEngine'
 import {isTrainableTrait,trainableTraitIds,trainPlayerTrait,traitSlotCap,traitStudyCost} from '../engine/scoutingEngine'
@@ -47,8 +45,7 @@ export function RosterModal({game:g,commit,close,initialPlayerId,openWorkshop,op
   const replaceableTraits=p.traits.filter(isTrainableTrait)
   const traitFull=p.traits.length>=tCap
   const activeReplace=replaceableTraits.some(t=>t===replaceTrait)?replaceTrait:(replaceableTraits[0]??'')
-  const redline=difficulties[g.difficulty].redline
-  const bonus=passiveBonuses(g).academics+getCampusBonuses(g).academics
+  const {line:redline,bonus}=examRequirements(g)
   const exp=expNeed(p.level)
   const ready=g.roster.filter(canAllocate)
   const claimable=claimableMilestoneCount(g)

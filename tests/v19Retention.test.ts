@@ -1,25 +1,30 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { autosave, readLegacy, saveProgress } from '../src/components/SaveLoadModal'
 import { achievements, challengeModifiers, ngPlusPerks } from '../src/data/achievements'
 import { roundWeeks } from '../src/data/calendar'
 import { heroineIds } from '../src/data/heroines'
 import { items } from '../src/data/loadout'
 import { getRivalDeclaration } from '../src/data/rivalQuotes'
 import {
-  challengeScoreMultiplier, evaluateAchievements, loadAchievementMeta, syncAchievements,
+  challengeScoreMultiplier, evaluateAchievements, loadAchievementMeta, seasonRules, syncAchievements,
   totalAchievementPoints, type AchievementMeta,
 } from '../src/engine/achievementEngine'
-import { getActiveMiniCup } from '../src/engine/careAndCupEngine'
+import { getActiveMiniCup, playMiniCup } from '../src/engine/careAndCupEngine'
+import { recordAlbumMemory } from '../src/engine/cheerAndAlbumEngine'
 import { inductAlumni } from '../src/engine/clubCultureEngine'
-import { getActiveCampWindow } from '../src/engine/developmentEngine'
+import { getActiveCampWindow, runTrainingCamp } from '../src/engine/developmentEngine'
 import { buildRivalIntel } from '../src/engine/honorsEngine'
 import { equippedPlayer } from '../src/engine/loadout'
-import { recruitCoach, weeklyBudget } from '../src/engine/managementEngine'
+import { facilityBaseUpkeep, facilityWeeklyUpkeep, recruitCoach, weeklyBudget } from '../src/engine/managementEngine'
 import { createMatch } from '../src/engine/matchEngine'
 import { scanWeeklyOpportunities } from '../src/engine/opportunityEngine'
+import { previewTrain, statCap } from '../src/engine/progressionEngine'
 import { createInitialGameState } from '../src/engine/protagonist'
-import { migrateGameState, serializeGameState, type StorageLike } from '../src/engine/saveManager'
-import { canRunScout, dismissScoutOffer, runScout } from '../src/engine/scoutingEngine'
-import { advanceWeek, examRequirements } from '../src/engine/seasonEngine'
+import {
+  loadNgPlusMeta, migrateGameState, saveNgPlusMeta, saveToSlot, serializeGameState, type StorageLike,
+} from '../src/engine/saveManager'
+import { canRunScout, dismissScoutOffer, runScout, scoutCost } from '../src/engine/scoutingEngine'
+import { advanceWeek, advanceWeekWithSummary, examRequirements } from '../src/engine/seasonEngine'
 import {
   exportSquadCode, importSquadCode, presetDreamCodes, simulateDreamMatch,
 } from '../src/engine/squadShareEngine'
@@ -103,8 +108,91 @@ function memoryStorage(): StorageLike {
   }
 }
 
+describe('B · 刷新后的名宿传承', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('周目数据按 ID 去重，保留前八名名宿和完整传承信息', () => {
+    const db = memoryStorage()
+    const s = fresh()
+    const [entry] = inductAlumni(s, s.roster, 1)
+    const wall = Array.from({ length: 10 }, (_, i) => ({ ...entry, id: 'alumnus-' + i }))
+    const meta = { unlockedCGs: ['graduation'], unlockedEndings: [], legacyFundsBonus: 300, legacyPlayer: s.roster[0].stats }
+    saveNgPlusMeta({ ...meta, alumniWall: [wall[0], ...wall] }, db)
+    expect(loadNgPlusMeta(db)).toStrictEqual({ ...meta, alumniWall: wall.slice(0, 8) })
+  })
+
+  it('毕业后仅凭周目数据恢复，后续无新图鉴时也合并名宿且不重复、不清空', () => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    const s = fresh()
+    s.year = 3
+    s.week = 52
+    advanceWeek(s, fixed)
+    const original = s.legacy!.alumniWall!
+    expect(original.length).toBeGreaterThan(0)
+    saveProgress(s)
+    expect(readLegacy()?.alumniWall).toEqual(original)
+    const next = fresh()
+    const newest = { ...original[0], id: 'next-captain' }
+    next.clubCulture!.alumniWall = [newest, original[0]]
+    saveProgress(next)
+    saveProgress(next)
+    saveProgress(fresh())
+    const legacy = readLegacy()!
+    expect(legacy.alumniWall).toEqual([newest, ...original])
+    expect(createInitialGameState('normal', '青禾', '林小雨', 'FW', legacy).clubCulture!.alumniWall)
+      .toEqual(legacy.alumniWall)
+  })
+
+  it('旧周目无名宿时跳过未毕业自动档和空墙，回退到手动毕业档的社团名宿', () => {
+    vi.stubGlobal('localStorage', memoryStorage())
+    const s = fresh()
+    inductAlumni(s, s.roster.slice(-2), 1)
+    autosave(s)
+    s.year = 3
+    s.week = 52
+    advanceWeek(s, fixed)
+    saveNgPlusMeta({ unlockedCGs: [], unlockedEndings: [], legacyFundsBonus: 0, legacyPlayer: s.legacy!.gene })
+    s.legacy!.alumniWall = []
+    const wall = s.clubCulture!.alumniWall
+    s.clubCulture!.alumniWall = []
+    saveToSlot(0, s)
+    s.clubCulture!.alumniWall = wall
+    saveToSlot(3, s)
+    expect(readLegacy()?.alumniWall).toEqual(wall)
+    const graduate = { ...wall[0], honor: '毕业典礼最佳球员' }
+    s.legacy!.alumniWall = [graduate]
+    saveToSlot(3, s)
+    expect(readLegacy()?.alumniWall).toEqual([graduate, ...wall.slice(1)])
+  })
+})
+
 describe('B · 永久成就与跨存档统计', () => {
   const empty: AchievementMeta = { unlockedIds: [], bestScore: 0, totalGraduations: 0 }
+
+  it.each([[890.9, 890], [-4.5, 0]])('旧毕业分数 %s 在读档和成就中统一取非负整数', (score, expected) => {
+    const s = fresh()
+    s.completed = true
+    s.graduationScore = score
+    expect(reload(s).graduationScore).toBe(expected)
+    expect(evaluateAchievements(s, empty).meta.bestScore).toBe(expected)
+  })
+
+  it('相册满时优先淘汰普通比赛，交流杯冠军徽章可独立恢复成就', () => {
+    const s = fresh()
+    s.week = 24
+    expect(playMiniCup(s, 'winter_exchange', () => .01).placement).toBe('champion')
+    expect(s.badges).toContain('mini_cup_champ')
+    const cup = s.youthAlbum!.find(m => m.category === 'cup')!
+    expect(cup.id).toBe('minicup-Y1-winter_exchange')
+    const matches = Array.from({ length: 60 }, (_, i) => ({ ...cup, id: 'match-' + i, category: 'match' as const }))
+    for (const entry of matches) recordAlbumMemory(s, entry)
+    const expected = [cup, ...matches.slice(1)]
+    expect(s.youthAlbum).toEqual(expected)
+    s.youthAlbum = [cup, ...matches]
+    expect(reload(s).youthAlbum).toEqual(expected)
+    s.youthAlbum = []
+    expect(evaluateAchievements(reload(s), empty).meta.unlockedIds).toContain('mini_cup')
+  })
 
   it('按阈值累计点数，参赛未夺冠和重复图鉴不算解锁', () => {
     const s = fresh()
@@ -182,6 +270,55 @@ describe('B · 永久成就与跨存档统计', () => {
 })
 
 describe('B · 周目天赋与挑战', () => {
+  it('炼狱叠加高压魔鬼后正式赛倍率精确为 1.38', () => {
+    expect(seasonRules('hell', ['iron_schedule']).officialOpponentMultiplier).toBe(1.38)
+  })
+
+  it.each([false, true])('训练预警和抗压营补偿以实际红线为界，重点名校=%s', strict => {
+    const s = fresh([], strict ? ['strict_exam'] : [])
+    const [p, boundary] = s.roster
+    p.academics = 58
+    boundary.academics = 59
+    const plan = previewTrain(s, 'shooting')
+    expect(plan.entries.find(e => e.playerId === p.id)).toMatchObject({ academicsAfter: 57, belowRedline: strict })
+    expect(plan.academicRiskIds.includes(p.id)).toBe(strict)
+    expect(plan.academicRiskIds).not.toContain(boundary.id)
+    s.week = 24
+    p.academics = 50
+    boundary.academics = 52
+    runTrainingCamp(s, 'mental_retreat', fixed)
+    expect(p.academics).toBe(strict ? 58 : 56)
+    expect(boundary.academics).toBe(58)
+  })
+
+  it('精明后勤与初始羁绊叠加，第 25 周检修翻倍后才取整', () => {
+    const s = fresh(['upkeep_cut'])
+    // 51 × 2 × 0.95 × 0.8 = 77.52
+    expect(facilityBaseUpkeep(s, 51, 2)).toBe(78)
+    expect(facilityWeeklyUpkeep(s, 51, 2)).toBe(78)
+    s.week = 25
+    expect(facilityBaseUpkeep(s, 51, 2)).toBe(78)
+    expect(facilityWeeklyUpkeep(s, 51, 2)).toBe(155)
+  })
+
+  it('继承高属性门将时门神加成不突破品质上限', () => {
+    const gene = { ...fresh().roster[0].stats, defense: 1250, gk: 1250 }
+    const s = createInitialGameState('normal', '青禾', '林小雨', 'GK',
+      { gene, funds: 0, badges: [], unlockedCGs: [], unlockedEndings: [] }, { perks: ['starter_sr_gk'] })
+    const keeper = starter(s, 0)
+    expect(keeper.isProtagonist).toBe(true)
+    expect(keeper.stats.gk).toBe(statCap(keeper))
+    expect(keeper.stats.defense).toBe(statCap(keeper))
+  })
+
+  it('粉丝开局首周分红计入周报，明细之和等于资金净变化', () => {
+    const s = fresh(['fan_kickstart'])
+    const r = advanceWeekWithSummary(s, fixed)
+    expect(r.fanIncome).toBe(360)
+    expect(r.baseSubsidy + r.facilityIncome + r.monthlySubsidy + r.sponsorIncome + r.fanIncome + r.examReward
+      + r.upkeepShortfall - r.upkeep + r.salaryShortfall - r.coachSalary - r.practiceFee).toBe(r.netFunds)
+  })
+
   it('默认开局与全选开局均严格往返，零层试炼塔省略', () => {
     const base = createInitialGameState('normal', '青禾实验中学', '林小雨', 'FW')
     expect(base).toStrictEqual(fresh())
@@ -221,6 +358,8 @@ describe('B · 周目天赋与挑战', () => {
 
   it.each(['campus', 'city'] as const)('%s 仅首次免费，读档后另一档也照常付费', tier => {
     const s = fresh(['free_scout'])
+    expect(scoutCost(s, tier)).toBe(0)
+    expect(scoutCost(s, 'elite')).toBe(45000)
     s.funds = 0
     if (tier === 'city') expect(canRunScout(s, tier).ok).toBe(false)
     s.reputation = 30
@@ -234,6 +373,8 @@ describe('B · 周目天赋与挑战', () => {
     const restored = reload(s)
     expect(restored).toStrictEqual(s)
     const other = tier === 'campus' ? 'city' : 'campus'
+    expect(scoutCost(restored, 'campus')).toBe(6000)
+    expect(scoutCost(restored, 'city')).toBe(18000)
     expect(canRunScout(restored, other).ok).toBe(false)
     restored.funds = 18000
     runScout(restored, other, 'any', fixed)
@@ -349,7 +490,8 @@ describe('C · 梦幻 11 人阵容码', () => {
     const payload = importSquadCode(exportSquadCode(fresh()))
     const p = payload.players[0]
     for (const invalid of [
-      { name: '' }, { position: 'ST' }, { secondaryPosition: '??' }, { quality: 'UR' }, { level: 31 },
+      { name: '' }, { name: '林'.repeat(13) }, { name: '林\n雨' }, { name: '林\u007f雨' },
+      { position: 'ST' }, { secondaryPosition: '??' }, { secondaryPosition: p.position }, { quality: 'UR' }, { level: 31 },
       { awakening: 'unknown' }, { stats: undefined }, { traits: undefined },
     ]) {
       const players = [{ ...p, ...invalid }, ...payload.players.slice(1)]
@@ -361,6 +503,14 @@ describe('C · 梦幻 11 人阵容码', () => {
         expect(() => importSquadCode(wire(payload))).toThrow(/属性/)
       }
     }
+  })
+
+  it('同一球员可有两项专属特技，第二人藏在第四项的专属特技仍会被拒绝', () => {
+    const payload = importSquadCode(exportSquadCode(fresh()))
+    payload.players[0].traits = ['goal_machine', 'true_leader']
+    expect(importSquadCode(wire(payload)).players[0].traits).toEqual(payload.players[0].traits)
+    payload.players[1].traits = ['sprinter', 'safe_hands', 'stopper', 'true_leader']
+    expect(() => importSquadCode(wire(payload))).toThrow(/专属/)
   })
 
   it('拒绝缺员或同一球员重复首发，避免生成好友无法使用的阵容码', () => {

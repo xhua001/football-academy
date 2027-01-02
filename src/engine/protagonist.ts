@@ -124,8 +124,9 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  const slot=formations[state.formation].slots.findIndex(s=>s.position==='GK')
  const keeper=roster.find(p=>p.id===state.lineupIds[slot])!
  if(keeper.quality==='R')keeper.quality='SR'
- keeper.stats.gk+=6
- keeper.stats.defense+=6
+ const cap=keeper.quality==='SSR'?120:100
+ keeper.stats.gk=Math.min(cap,keeper.stats.gk+6)
+ keeper.stats.defense=Math.min(cap,keeper.stats.defense+6)
  }
  state.matchRoles=autoAssignMatchRoles(state.roster,state.lineupIds)
  return state

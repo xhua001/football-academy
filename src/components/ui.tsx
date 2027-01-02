@@ -104,7 +104,7 @@ export function Modal({title, close, children, className = '', tools}: {
       onKeyDown={e => {
         if (e.key === 'Escape') {e.stopPropagation(); close?.()}
         if (e.key !== 'Tab') return
-        const nodes = e.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,[tabindex="0"]')
+        const nodes = e.currentTarget.querySelectorAll<HTMLElement>('button:enabled,input:enabled,select:enabled,textarea:enabled,summary,[tabindex="0"]')
         const first = nodes[0], last = nodes[nodes.length-1]
         if (!first) return
         if (e.shiftKey && (e.target === first || e.target === panel.current)) {e.preventDefault(); last.focus()}

@@ -119,6 +119,7 @@ export function playMiniCup(state: GameState, cupId: MiniCupId, rng: Rng = Math.
   let lootItemId: string | null = null
 
   if (placement === 'champion') {
+    if (!state.badges.includes('mini_cup_champ')) state.badges.push('mini_cup_champ')
     fundsWon = cup.championFunds
     reputationWon = cup.championReputation
     fansWon = cup.championFans

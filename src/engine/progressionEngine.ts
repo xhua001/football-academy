@@ -1,4 +1,4 @@
-import { difficulties } from '../data/difficulties'
+import { seasonRules } from './achievementEngine'
 import { getActiveCoach } from './managementEngine'
 import { calendar } from '../data/calendar'
 import { consumables } from '../data/consumables'
@@ -145,6 +145,7 @@ export function previewTrain(state: GameState, stat: Stat, playerId?: string): T
   const totalEfficiency = baseMultiplier * (1 + campusBonus + heroineBonus + coachBonus)
   const fatigueDelta = focused ? 24 : 16
   const duringTerm = state.week < 21 || (state.week > 24 && state.week < 45)
+  const redline = seasonRules(state.difficulty, state.challengeModifiers).redline
   const expectedExp = Math.round((focused ? 45 : 20) * totalEfficiency * (1 + expBonus))
   const growth = (focused ? 3 : 1) * totalEfficiency
   const entries: TrainingPreview['entries'] = []
@@ -161,7 +162,7 @@ export function previewTrain(state: GameState, stat: Stat, playerId?: string): T
     const injuryProbability = Math.max(0, fatigueAfter - 70) / 100 * (1 - campus.injuryReduction) * (1 - bond.injuryReduction)
     entries.push({
       playerId: p.id, youthBonus, fatigueAfter, academicsAfter, injuryProbability,
-      belowRedline: academicsAfter < difficulties[state.difficulty].redline,
+      belowRedline: academicsAfter < redline,
       expectedGrowth: Math.max(0, Math.min(statCap(p) - p.stats[stat], Math.round(growth * (1 + youthBonus)))),
       expectedExp: absorbableExp(p, expectedExp),
     })

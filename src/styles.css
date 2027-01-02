@@ -1067,7 +1067,7 @@ button.club-show:not(:disabled):is(:hover,:active){transform:none;filter:none}
 .weekly{max-height:calc(89dvh - var(--top) - var(--bottom) - 115px);overflow:auto;scrollbar-width:thin}
 .weekly .milestone{background:#eef9ff;color:#10618c;border:0;font-size:.86rem;min-height:30px;padding:.5em}
 .opp-strip{
-  display:flex;align-items:center;gap:3px;margin:.45em 0;container-type:inline-size;
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:.45em 0;container-type:inline-size;
 }
 .opp-strip>span{display:none;color:#785014;font-size:.8rem;font-weight:800;white-space:nowrap}
 .weekly .opp-strip button{
@@ -1358,7 +1358,7 @@ button.club-show:not(:disabled):is(:hover,:active){transform:none;filter:none}
 .dream-possession span{display:block;height:100%;background:#04af8a}
 .dream-poster{align-items:center;overflow-wrap:anywhere}
 .dream-poster .row button{flex:auto}
-.poster-preview canvas{display:block;width:min(100%,max(175px,46dvh));height:auto;margin:auto;border-radius:12px;box-shadow:var(--shadow)}
+.poster-preview img{display:block;width:min(100%,max(175px,46dvh));height:auto;margin:auto;border-radius:12px;box-shadow:var(--shadow)}
 @media(max-width:620px){
   .dream-inputs,.dream-poster{grid-template-columns:minmax(0,1fr)}
   .dream-poster .stack{grid-row:1;gap:.6em}

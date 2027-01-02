@@ -2,8 +2,8 @@ import {
   awakeningCost, awakenings, campPrograms, campWindows, findAwakening, getCampWindowForWeek, secondaryPositionCost,
   type AwakeningId, type CampProgramId, type CampWindow,
 } from '../data/development'
-import { difficulties } from '../data/difficulties'
 import { statKeys } from '../data/players'
+import { seasonRules } from './achievementEngine'
 import { getCampusBonuses } from './campusEngine'
 import { passiveBonuses } from './heroineEngine'
 import { gainExp, statCap } from './progressionEngine'
@@ -68,7 +68,7 @@ export function runTrainingCamp(state: GameState, programId: CampProgramId, rng:
 
   const injuredNames: string[] = []
   const leveledUpNames: string[] = []
-  const redline = difficulties[state.difficulty].redline
+  const redline = seasonRules(state.difficulty, state.challengeModifiers).redline
 
   for (const p of eligible) {
     const cap = statCap(p)

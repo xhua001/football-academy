@@ -1,3 +1,4 @@
+import pkg from '../../package.json'
 import { difficulties } from '../data/difficulties'
 import { dreamLineup, squadOvr } from '../engine/squadShareEngine'
 import type { GameState, MatchTier, PlayerSeasonStat } from '../engine/types'
@@ -73,13 +74,13 @@ export function renderSquadPosterCanvas(state: GameState, mode: PosterMode): HTM
   ctx.restore()
 
   panel(54, 40, 99, 42, 21, accent)
-  text('v1.9', 104, 62, 25, ink, 'center')
+  text('v' + pkg.version, 104, 62, 25, ink, 'center', 88)
   text(state.schoolName, 174, 62, 32, accent, 'left', 590)
   text(titles[mode], 50, 139, 57, 'white', 'left', 728)
   const week = ['', '高一', '高二', '高三'][state.year] + ' · 第 ' + state.week + ' 周'
   const difficulty = { normal: '普通', hard: '困难', hell: '炼狱' }[state.difficulty]
   text(week + '     /     ' + difficulty + ' · ' + difficulties[state.difficulty].name + '     /     ' + state.formation,
-    56, 207, 26, '#d9f9f4')
+    56, 207, 26, '#d9f9f4', 'left', 750)
   panel(826, 39, 200, 180, 26, '#062734a8')
   text('球队 OVR', 926, 80, 26, accent, 'center')
   text(String(squadOvr(lineup)), 926, 154, 78, 'white', 'center')
@@ -143,13 +144,70 @@ export function renderSquadPosterCanvas(state: GameState, mode: PosterMode): HTM
   return canvas
 }
 
-export function downloadPosterPng(state: GameState, mode: PosterMode): string {
-  const canvas = renderSquadPosterCanvas(state, mode)
+export function posterFileName(state: GameState, mode: PosterMode): string {
+  return state.schoolName.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_') + '-' + titles[mode] + '.png'
+}
+
+const pngPrefix = 'data:image/png;base64,'
+function pngDataUrl(canvas: HTMLCanvasElement): string {
+  const url = canvas.toDataURL('image/png')
+  if (!url.startsWith(pngPrefix) || url.length === pngPrefix.length) throw new Error('无法生成 PNG 文件')
+  return url
+}
+
+export function renderPosterDataUrl(state: GameState, mode: PosterMode): string {
+  return pngDataUrl(renderSquadPosterCanvas(state, mode))
+}
+
+async function pngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  if (typeof canvas.toBlob === 'function') {
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (blob?.size) return blob
+  }
+  const binary = atob(pngDataUrl(canvas).slice(pngPrefix.length))
+  return new Blob([Uint8Array.from(binary, c => c.charCodeAt(0))], { type: 'image/png' })
+}
+
+function download(fileName: string, url: string) {
   const link = document.createElement('a')
-  link.download = state.schoolName.replace(/[\\/:*?"<>|]/g, '_') + '-' + titles[mode] + '.png'
-  link.href = canvas.toDataURL('image/png')
-  if (!link.href.startsWith('data:image/png')) throw new Error('无法生成 PNG 文件')
+  link.download = fileName
+  link.href = url
   document.body.appendChild(link)
   try { link.click() } finally { link.remove() }
-  return link.download
+}
+
+export function downloadPosterPng(state: GameState, mode: PosterMode): string {
+  const fileName = posterFileName(state, mode)
+  download(fileName, renderPosterDataUrl(state, mode))
+  return fileName
+}
+
+export async function savePosterPng(state: GameState, mode: PosterMode): Promise<{
+  method: 'share' | 'download' | 'longpress'; fileName: string
+}> {
+  const fileName = posterFileName(state, mode)
+  const canvas = renderSquadPosterCanvas(state, mode)
+  const blob = await pngBlob(canvas)
+  const nav = globalThis.navigator
+  if (typeof nav?.share === 'function' && typeof nav.canShare === 'function' && typeof File !== 'undefined') {
+    const files = [new File([blob], fileName, { type: 'image/png' })]
+    if (nav.canShare({ files })) {
+      await nav.share({ files, title: fileName })
+      return { method: 'share', fileName }
+    }
+  }
+  const { Capacitor } = globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }
+  if (Capacitor?.isNativePlatform?.() || /\bwv\b/i.test(nav?.userAgent ?? '')) {
+    return { method: 'longpress', fileName }
+  }
+  if (typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function') {
+    const url = URL.createObjectURL(blob)
+    try { download(fileName, url) } finally {
+      // Give the browser a chance to take ownership of the download first.
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+  } else {
+    download(fileName, pngDataUrl(canvas))
+  }
+  return { method: 'download', fileName }
 }

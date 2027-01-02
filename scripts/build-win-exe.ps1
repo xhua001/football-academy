@@ -45,8 +45,7 @@ try {
     $icoPath = Join-Path $stageDir "app.ico"
     $pngCandidates = @(
         (Join-Path $projectRoot "public\assets\ui\tiers\school_league.png"),
-        (Join-Path $projectRoot "public\assets\training\shooting.png"),
-        (Join-Path $projectRoot "public\icons\icon-512.png")
+        (Join-Path $projectRoot "public\assets\training\shooting.png")
     )
     $sourcePng = $pngCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 

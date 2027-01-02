@@ -1,13 +1,10 @@
 import {useState} from 'react'
 import {Heart, MessageCircle, CalendarDays, ChevronRight, ClipboardList, Sparkles} from 'lucide-react'
 import {characterSources} from '../data/assetManifest'
-import {difficulties} from '../data/difficulties'
-import {getCampusBonuses} from '../engine/campusEngine'
 import {findCampusEvent} from '../engine/campusEventsEngine'
-import {passiveBonuses} from '../engine/heroineEngine'
 import {evaluateMissions} from '../engine/missionEngine'
 import {scanWeeklyOpportunities,type OpportunityTarget,type WeeklyOpportunity} from '../engine/opportunityEngine'
-import {nextMilestone} from '../engine/seasonEngine'
+import {examRequirements,nextMilestone} from '../engine/seasonEngine'
 import type {GameState} from '../engine/types'
 import {calendar,weeklyAP} from '../data/calendar'
 import {heroineIds, heroines, type Expression} from '../data/heroines'
@@ -25,7 +22,8 @@ const expressions:Expression[]=['normal','happy','shy','serious']
 
 export type HealthProps={game:GameState;inspect:(id?:string)=>void}
 export function HealthCapsules({game:g,inspect}:HealthProps){
-  const threshold=difficulties[g.difficulty].redline-passiveBonuses(g).academics-getCampusBonuses(g).academics
+  const {line:redline,bonus}=examRequirements(g)
+  const threshold=redline-bonus
   const groups=[
     ['高疲劳',g.roster.filter(p=>p.fatigue>70)],
     ['学业红线下',g.roster.filter(p=>p.academics<threshold)],

@@ -5,6 +5,7 @@ import type {Bonuses} from '../data/facilities'
 import {assetManifest,assetSources} from '../data/assetManifest'
 import {detectActiveCombos,facilityDefinition,getFacilityComboOpportunities} from '../engine/campusEngine'
 import {passiveBonuses} from '../engine/heroineEngine'
+import {facilityBaseUpkeep,facilityWeeklyUpkeep} from '../engine/managementEngine'
 import {ArtImage} from '../renderer/ArtImage'
 import {cash,percent,Modal,Tabs,labels,type PlayProps} from './ui'
 
@@ -39,7 +40,8 @@ export function CampusBuildModal({game:g,close,purchase}:Omit<PlayProps,'commit'
       return <button key={f.id} className={'card build '+(matches.length?'highlight':'')} disabled={!!reason}
         onClick={()=>purchase(f.id)}>
         <div className="row"><ArtImage sources={assetSources(assetManifest.facilities[f.id])}/>
-          <div><h3>{f.name}</h3><small>{f.width} × {f.height}　维护 {cash(Math.round(f.upkeep*(1-discount)*(g.week===25?2:1)))}/周</small></div>
+          <div><h3>{f.name}</h3><small>{f.width} × {f.height}　维护 {cash(facilityBaseUpkeep(g,f.upkeep,1))}/周
+            {g.week===25&&' · 本周检修 '+cash(facilityWeeklyUpkeep(g,f.upkeep,1))}</small></div>
         </div>
         {!!matches.length&&<b className="badge gold"><Sparkles/>{matches.map(c=>c.name).join(' / ')}</b>}
         <span>{describeBonus(f.bonus)}</span>

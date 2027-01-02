@@ -77,7 +77,7 @@ export function seasonRules(difficulty: Difficulty, challenges: readonly string[
   const base = difficulties[difficulty]
   return {
     redline: base.redline + (challenges.includes('strict_exam') ? 8 : 0),
-    officialOpponentMultiplier: base.opponentMultiplier + (challenges.includes('iron_schedule') ? 0.08 : 0),
+    officialOpponentMultiplier: Number((base.opponentMultiplier + (challenges.includes('iron_schedule') ? 0.08 : 0)).toFixed(2)),
     scoreMultiplier: base.scoreMultiplier * challengeScoreMultiplier(challenges),
   }
 }
@@ -111,7 +111,8 @@ export function evaluateAchievements(state: GameState, meta: AchievementMeta) {
     items_18: () => discovered >= 18,
     items_27: () => discovered >= 27,
     // miniCupCompleted records participation, including a semifinal loss.
-    mini_cup: () => state.youthAlbum?.some(m => m.category === 'cup' && m.id.startsWith('minicup-')) ?? false,
+    mini_cup: () => state.badges.includes('mini_cup_champ') ||
+      (state.youthAlbum?.some(m => m.category === 'cup' && m.id.startsWith('minicup-')) ?? false),
     bond_max: () => heroineIds.some(id => state.heroines[id].bondLevel >= 5),
     bonds_4: () => heroineIds.every(id => state.heroines[id].bondLevel >= 4),
     fans_500: () => fans >= 500,
@@ -122,7 +123,10 @@ export function evaluateAchievements(state: GameState, meta: AchievementMeta) {
   const newlyUnlocked: AchievementDefinition[] = achievements.filter(a =>
     !next.unlockedIds.includes(a.id) && conditions[a.id]())
   next.unlockedIds.push(...newlyUnlocked.map(a => a.id))
-  if (state.completed) next.bestScore = Math.max(next.bestScore, state.graduationScore)
+  if (state.completed) {
+    const score = Math.max(0, Math.trunc(state.graduationScore))
+    next.bestScore = Math.max(next.bestScore, score)
+  }
   // A legacy save proves at least one graduation. Re-evaluation must not count it again.
   if (next.unlockedIds.includes('graduate')) next.totalGraduations = Math.max(1, next.totalGraduations)
   return { meta: next, newlyUnlocked, totalPoints: totalAchievementPoints(next.unlockedIds) }
