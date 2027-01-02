@@ -1,6 +1,6 @@
 import {calendar,examWeeks,roundWeeks,weeklyAP} from '../data/calendar'
 import {returnLoadout} from './loadout'
-import {difficulties} from '../data/difficulties'
+import {seasonRules} from './achievementEngine'
 import {makePlayer} from '../data/players'
 import {rivals} from '../data/rivals'
 import {getCampusBonuses} from './campusEngine'
@@ -77,9 +77,13 @@ export function recruitPlayerFromOffer(s:GameState,playerId:string,replaceId?:st
  autoBestLineup(s)
  hydrateTactics(s,s.matchRoles,s.chemistryPairs)
 }
+export function examRequirements(s:GameState){
+ const bonus=passiveBonuses(s).academics+getCampusBonuses(s).academics+(s.activePerks?.includes('academic_floor')?4:0)
+ const line=seasonRules(s.difficulty,s.challengeModifiers).redline
+ return {bonus,line}
+}
 function examine(s:GameState){
- const bonus=passiveBonuses(s).academics+getCampusBonuses(s).academics
- const line=difficulties[s.difficulty].redline
+ const {bonus,line}=examRequirements(s)
  for(const p of s.roster){
  if(p.academics+bonus<line){
  p.suspendedWeeks=1
@@ -127,7 +131,8 @@ function graduate(s:GameState){
  s.unlockedEndings=[...new Set([...s.unlockedEndings,...Object.values(s.endings)])]
  if(!s.unlockedCGs.includes('graduation'))s.unlockedCGs.push('graduation')
  if(!s.badges.includes('graduate'))s.badges.push('graduate')
- s.graduationScore=Math.round((s.reputation+s.trophies.length*100+s.clearedRivalIds.length*10)*difficulties[s.difficulty].scoreMultiplier)
+ s.graduationScore=Math.round((s.reputation+s.trophies.length*100+s.clearedRivalIds.length*10)*
+ seasonRules(s.difficulty,s.challengeModifiers).scoreMultiplier)
  const value=(p:GameState['roster'][number])=>Object.values(p.stats).reduce((a,b)=>a+b,0)
  const legend=s.roster.reduce((best,p)=>value(p)>value(best)?p:best)
  s.legacy={funds:Math.floor(s.funds*.1),gene:{...legend.stats},unlockedCGs:s.unlockedCGs.slice(),badges:s.badges.slice(),unlockedEndings:s.unlockedEndings.slice(),

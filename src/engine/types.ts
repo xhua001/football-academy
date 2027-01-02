@@ -39,6 +39,9 @@ export interface ScoutOffer {
  candidates:Player[]
 }
 export interface GameState {
+ activePerks?:string[]
+ challengeModifiers?:string[]
+ freeScoutUsed?:boolean
  leagueBook?:import('./league').LeagueBook
  inventory:Record<string,number>
  discoveredItems?:string[]

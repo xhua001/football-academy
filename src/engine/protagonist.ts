@@ -1,4 +1,5 @@
 import {weeklyAP} from '../data/calendar'
+import {hydrateRetentionOptions,openingFunds} from './achievementEngine'
 import {equippedPlayer,starterInventory} from './loadout'
 import {defaultCoach} from '../data/coaches'
 import {difficulties} from '../data/difficulties'
@@ -77,7 +78,8 @@ export function autoBestLineup(s:GameState){
  s.benchIds=pool.filter(p=>!s.lineupIds.includes(p.id)).sort((a,b)=>rating(b,b.position)-rating(a,a.position)).slice(0,7).map(p=>p.id)
  return {lineupIds:s.lineupIds,benchIds:s.benchIds}
 }
-export function createInitialGameState(difficulty:Difficulty,schoolName:string,protagonistName:string,protagonistPos:Position,legacy?:Legacy):GameState{
+export function createInitialGameState(difficulty:Difficulty,schoolName:string,protagonistName:string,protagonistPos:Position,
+ legacy?:Legacy,options?:{perks?:string[];challenges?:string[]}):GameState{
  const config=difficulties[difficulty]
  const captain=createProtagonist(protagonistName,protagonistPos)
  if(legacy)captain.stats=mapStats(k=>Math.min(100,captain.stats[k]+Math.floor(legacy.gene[k]*.08)))
@@ -108,7 +110,23 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  sponsors:[],consumables:{},heroines:createHeroines(),leagueState:newLeague(1),cupBrackets:{city_cup:null,national_cup:null,world_cup:null},
  pendingMatch:null,pendingRecruit:null,clearedRivalIds:[],unlockedEndings:legacy?.unlockedEndings.slice()??[],unlockedCGs:legacy?.unlockedCGs.slice()??[],trophies:[],leaguePodium:false,graduationChoice:null,
  completed:false,playedThisWeek:false,badges:legacy?.badges.slice()??[],graduationScore:0,legacy:null,endings:null}
+ hydrateRetentionOptions(state,options?.perks,options?.challenges,false)
+ const perks=state.activePerks!
+ state.funds=openingFunds(state.funds,perks,state.challengeModifiers)
+ if(perks.includes('extra_tp'))state.trainingPoints+=60
+ if(perks.includes('academic_floor'))for(const p of roster)p.academics=Math.min(100,p.academics+8)
+ if(perks.includes('fan_kickstart')){
+ state.clubCulture!.fans+=200
+ state.clubCulture!.heat+=20
+ }
  autoBestLineup(state)
+ if(perks.includes('starter_sr_gk')){
+ const slot=formations[state.formation].slots.findIndex(s=>s.position==='GK')
+ const keeper=roster.find(p=>p.id===state.lineupIds[slot])!
+ if(keeper.quality==='R')keeper.quality='SR'
+ keeper.stats.gk+=6
+ keeper.stats.defense+=6
+ }
  state.matchRoles=autoAssignMatchRoles(state.roster,state.lineupIds)
  return state
 }

@@ -4,6 +4,7 @@ import { assetManifest, assetSources, characterSources, v2Assets } from '../data
 import { defaultCoach, findCoach } from '../data/coaches'
 import { consumables } from '../data/consumables'
 import { formations, type FormationId } from '../data/formations'
+import { getRivalDeclaration } from '../data/rivalQuotes'
 import { passiveBonuses } from '../engine/heroineEngine'
 import { heroines } from '../data/heroines'
 import {
@@ -180,6 +181,10 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
   const labels=['进攻','中场','防守']
   const threat=away.reduce((a,b)=>a.stats.shooting>b.stats.shooting?a:b)
   const round=game.pendingMatch?.round
+  const rivalId=game.pendingMatch?.rivalId??opponent
+  const declaration=m.tier!=='practice'
+    ? getRivalDeclaration(m.tier,rivalId,round??1,game.rivalRecords?.[rivalId])
+    : null
   const weatherCfg=weatherProfiles[m.weather]
   const chem=matchChemistry(m)
   const roleName=(id?:string)=>{
@@ -199,6 +204,11 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
         <b>VS</b>
         <strong>{opponent}<small>客场　4-4-2</small></strong>
       </div>
+      {declaration&&<blockquote className="rival-quote">
+        <strong>{declaration.stage} · 宿敌宣言</strong>
+        <span>{opponent}：“{declaration.quote}”</span>
+        {declaration.history&&<small>{declaration.history}</small>}
+      </blockquote>}
       {labels.map((label,i)=><Compare key={label} label={label} home={ours[i]} away={theirs[i]}/>)}
       <div className="brief-tactics">
         <div><strong>天气 · {weatherCfg.name}</strong><small>{weatherCfg.description}</small></div>

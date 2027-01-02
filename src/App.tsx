@@ -1,5 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
-import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Users,Zap} from 'lucide-react'
+import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Trophy,Users,Zap} from 'lucide-react'
+import type {AchievementDefinition} from './data/achievements'
+import {loadAchievementMeta,syncAchievements,totalAchievementPoints} from './engine/achievementEngine'
 import {calendar,weeklyAP} from './data/calendar'
 import {heroines} from './data/heroines'
 import {playSfx,startBgm,stopBgm,toggleMute,unlockAudio} from './engine/audioEngine'
@@ -9,6 +11,7 @@ import {listSaveSlots,loadNgPlusMeta} from './engine/saveManager'
 import {advanceWeekWithSummary,hasBlockingPendingMatch,type WeeklySummary} from './engine/seasonEngine'
 import type {GameState,HeroineId,Legacy} from './engine/types'
 import {TitleScreen} from './components/TitleScreen'
+import {AchievementsModal} from './components/AchievementsModal'
 import {GalgameHubView,HealthCapsules} from './components/GalgameHubView'
 import {CampusView} from './components/CampusView'
 import {VisualNovelModal,type Story} from './components/VisualNovelModal'
@@ -20,6 +23,7 @@ import {MissionBoardModal} from './components/MissionBoardModal'
 import {TrainingModal} from './components/TrainingModal'
 import {ManagementModal,type ManagementTab} from './components/ManagementModal'
 import {ScheduleModal} from './components/ScheduleModal'
+import {DreamMatchModal} from './components/DreamMatchModal'
 import {HeroinesModal} from './components/HeroinesModal'
 import {MatchBridge,type Live} from './components/MatchBridge'
 import {PostMatchRecruitModal} from './components/PostMatchRecruitModal'
@@ -28,7 +32,7 @@ import {SaveLoadModal,autosave,readAuto,readLegacy,saveProgress} from './compone
 import {GraduationModal} from './components/GraduationModal'
 import {cash,difficultyNames,gradeNames,Modal,playerName,rivalName,Sound,type Commit} from './components/ui'
 
-type Panel='save'|'gallery'|'lineup'|'roster'|'workshop'|'event'|'missions'|'train'|'manage'|'schedule'|'bonds'|'report'|'gift'|'restart'
+type Panel='save'|'gallery'|'achievements'|'lineup'|'roster'|'workshop'|'event'|'missions'|'train'|'manage'|'schedule'|'dream'|'bonds'|'report'|'gift'|'restart'
 const dock=[
   ['train','训练中心',Dumbbell],['manage','部室经营',Briefcase],['schedule','赛程',CalendarDays],['lineup','布阵',Users],
   ['roster','球员',Shirt],['bonds','羁绊',Heart]
@@ -98,6 +102,8 @@ function WeeklyReport({game:g,report:r,close,inspect,jump}:{
 export default function App(){
   const [game,setGame]=useState<GameState>()
   const [panel,setPanel]=useState<Panel>()
+  const [achievementMeta,setAchievementMeta]=useState(()=>loadAchievementMeta())
+  const [graduationAwards,setGraduationAwards]=useState<AchievementDefinition[]>([])
   const [trainingPlayer,setTrainingPlayer]=useState<string>()
   const [story,setStory]=useState<Story>()
   const [live,setLive]=useState<Live>()
@@ -117,11 +123,12 @@ export default function App(){
     setWorkshopTab(tab)
     setPanel('workshop')
   }
-  function openScouting(){
+  function openManagement(tab:ManagementTab){
     setTrainingPlayer(undefined)
-    setManageTab('scout')
+    setManageTab(tab)
     setPanel('manage')
   }
+  const openScouting=()=>openManagement('scout')
   const [toast,setToast]=useState('')
   const [session,setSession]=useState(0)
   const [pendingNew,setPendingNew]=useState<GameState>()
@@ -136,6 +143,8 @@ export default function App(){
   const lineup=()=>setPanel('lineup')
   const save=()=>setPanel('save')
   const gallery=()=>setPanel('gallery')
+  const achievements=()=>setPanel('achievements')
+  const openDreamMatch=()=>setPanel('dream')
   useEffect(()=>{
     if(!audioStarted)return
     void startBgm(track,failed=>{
@@ -152,9 +161,25 @@ export default function App(){
     toastTimer.current=window.setTimeout(()=>setToast(''),3200)
   }
 
-  function persist(g:GameState){
-    try{autosave(g);saveProgress(g)}
-    catch{notify('本地存储失败，请检查空间或存储权限。')}
+  function persist(next:GameState,fromSave:boolean,message?:string){
+    const notices=message?[message]:[]
+    if(!fromSave){
+      try{autosave(next);saveProgress(next)}
+      catch{notices.push('本地存储失败，请检查空间或存储权限。')}
+    }
+    // Match settlement and graduation both pass through commit. Loading a slot
+    // can unlock historical awards but must never count as a new ceremony.
+    const justGraduated=!fromSave&&game?.completed===false&&next.completed
+    try{
+      const {meta,newlyUnlocked}=syncAchievements(next,undefined,justGraduated)
+      setAchievementMeta(meta)
+      if(next.completed)setGraduationAwards(newlyUnlocked)
+      if(newlyUnlocked.length){
+        const names=newlyUnlocked.slice(0,2).map(a=>a.title).join('、')
+        notices.push('成就解锁 · '+names+(newlyUnlocked.length>2?' 等 '+newlyUnlocked.length+' 项':''))
+      }
+    }catch{notices.push('成就同步失败，请检查本地存储权限或空间。')}
+    if(notices.length)notify(notices.join('　'))
   }
 
   // Never run a mutating engine action in a React updater or a rendering effect.
@@ -164,15 +189,15 @@ export default function App(){
     try{action(draft)}
     catch(e){notify(e instanceof Error?e.message:'操作失败');return}
     setGame(draft)
-    if(message)notify(message)
-    persist(draft)
+    persist(draft,false,message)
     return draft
   }
   function begin(g:GameState,fromSave=false){
     setTheme(false)
     close();setLive(undefined);setStory(undefined);setPendingNew(undefined);setReport(undefined);setFocusPlayer(undefined);setTrainingPlayer(undefined)
     setSession(n=>n+1);setGame(g);setToast('')
-    if(!fromSave)persist(g)
+    setGraduationAwards([])
+    persist(g,fromSave)
   }
   function title(plus=false){
     const earned=game?.legacy??legacy
@@ -237,6 +262,7 @@ export default function App(){
       if(on&&muted)notify('当前已静音，可点击右上角开启声音。')
       setTheme(on)
     }} inherit={inherit} legacy={legacy} gallery={gallery} load={save}
+      achievements={achievements} points={totalAchievementPoints(achievementMeta.unlockedIds)}
       start={g=>{
         if(readAuto()){setPendingNew(g);setPanel('restart')}
         else begin(g)
@@ -249,12 +275,14 @@ export default function App(){
         <span><Star/>{game.reputation}<small>人气</small></span>
         <span><Zap/>{game.actionPoints}/{weeklyAP} AP</span>
         <Sound {...sound}/><button className="icon" onClick={gallery} aria-label="回忆相册"><Images/></button>
+        <button className="icon" onClick={achievements} aria-label="成就殿堂" title="成就殿堂"><Trophy/></button>
         <button className="icon" onClick={save} aria-label="存档与读取"><Save/></button>
       </header>
       {campus?<CampusView game={game} commit={commit} inspect={inspect}
         openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>
         :<GalgameHubView game={game} commit={commit} inspect={inspect}
         invite={()=>invite(game.selectedHeroineId)} lineup={lineup} schedule={()=>setPanel('schedule')}
+        openOpportunity={target=>target.kind==='manage'?openManagement(target.tab):openWorkshop(target.tab)}
         openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>}
       {report&&!panel&&!story&&!game.pendingRecruit&&<WeekReceipt key={report.year+'-'+report.week} report={report}
         expand={()=>setPanel('report')} dismiss={()=>setReport(undefined)}/>}
@@ -270,7 +298,9 @@ export default function App(){
     </div>}
     {game&&live&&<MatchBridge game={game} commit={commit}
       live={live} sound={sound} update={updateMatch} leave={()=>setLive(undefined)}/>}
-    {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}/>}
+    {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}
+      openAchievements={achievements} openDreamMatch={openDreamMatch} newlyUnlocked={graduationAwards} unlockedCount={achievementMeta.unlockedIds.length}/>}
+    {panel==='achievements'&&<AchievementsModal meta={achievementMeta} game={game} close={close}/>}
     {panel==='save'&&<SaveLoadModal game={game} close={close} title={()=>title()} load={g=>begin(g,true)}/>}
     {panel==='gallery'&&<GalleryModal close={close} memories={game?.youthAlbum??[]} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
       ...[readAuto(),...listSaveSlots()].flatMap(s=>s?.unlockedCGs??[])]}/>}
@@ -288,13 +318,15 @@ export default function App(){
       {panel==='train'&&<TrainingModal {...play} openRoster={setTrainingPlayer}/>}
       {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} openWorkshop={openWorkshop} openScouting={openScouting} close={()=>setTrainingPlayer(undefined)}/>}
       {panel==='manage'&&<ManagementModal {...play} initialTab={manageTab} openRoster={()=>inspect()} openWorkshop={()=>openWorkshop('craft')} openMissions={()=>setPanel('missions')}/>}
-      {panel==='schedule'&&<ScheduleModal {...play} lineup={lineup}/>}
+      {(panel==='schedule'||panel==='dream')&&<ScheduleModal {...play} lineup={lineup} openDreamMatch={openDreamMatch}/>}
       {panel==='bonds'&&<HeroinesModal {...play} story={setStory} invite={invite}/>}
       {panel==='gift'&&<Modal title="毕业纪念球" close={close}>
         <p>{game.graduationChoice?'已送给'+heroines[game.graduationChoice].name:'还没有送出纪念球。'}本周结束后无法更改。</p>
         <div className="row"><button onClick={()=>setPanel('bonds')}>查看羁绊</button><button className="primary" onClick={()=>nextWeek(true)}>进入毕业周</button></div>
       </Modal>}
     </>)}
+    {panel==='dream'&&game&&<DreamMatchModal game={game} initialTab={game.completed?'poster':'match'}
+      close={()=>setPanel(game.completed?undefined:'schedule')}/>}
     {panel==='report'&&game&&report&&<WeeklyReport game={game} report={report} inspect={inspect} jump={setPanel}
       close={()=>{setReport(undefined);close()}}/>}
     {toast&&<div className="toast" role="status">{toast}</div>}

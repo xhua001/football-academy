@@ -1,6 +1,7 @@
 import { roundWeeks, weeklyAP } from '../data/calendar'
 import { trails } from '../data/trails'
 import { hydrateLoadouts } from './loadout'
+import { hydrateRetentionOptions } from './achievementEngine'
 import { hydrateLeagueBook } from './league'
 import { hydrateEventsAndMissions } from './missionEngine'
 import { hydrateTactics } from './tacticsEngine'
@@ -122,7 +123,8 @@ function hydrateLeague(league: Data, year: Grade): SchoolLeagueState {
 
 function hydrateSeason(s: GameState, data: Data) {
   s.leagueState = hydrateLeague(record(data.leagueState), s.year)
-  s.leagueBook = hydrateLeagueBook(data.leagueBook, s)
+  const book = hydrateLeagueBook(data.leagueBook, s)
+  if (book) s.leagueBook = book
   const brackets = record(data.cupBrackets)
   for (const tier of ['city_cup', 'national_cup', 'world_cup'] as const) {
     const tree = record(brackets[tier])
@@ -226,6 +228,7 @@ export function migrateGameState(raw: unknown): GameState {
   hydrateAlbum(s, data.youthAlbum)
   hydrateLineupPresets(s, data.lineupPresets)
   hydrateMiniCups(s, data.miniCupCompleted)
+  hydrateRetentionOptions(s, data.activePerks, data.challengeModifiers, data.freeScoutUsed)
   const scoutOffer = record(data.pendingScoutOffer)
   const scoutTier = scoutOffer.tier
   const targetPosition = scoutOffer.targetPosition

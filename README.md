@@ -2,14 +2,22 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.8.0 音乐版
+## 下载 v1.9.0 · 成就殿堂与梦幻约战
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 39.35 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 42.36 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.8.0/FootballAcademy-v1.8.0-Android.apk) | 直接覆盖安装。若系统拒绝同版本更新，请保留旧应用，勿卸载或清除数据 |
+| Windows | [**下载 EXE · 39.37 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.0/FootballAcademy-v1.9.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 42.38 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.0/FootballAcademy-v1.9.0-Android.apk) | 打开安装包直接覆盖更新，保留原应用存档 |
 
-[中文更新说明与历史安装包](https://github.com/xhua001/football-academy/releases/tag/v1.8.0) · [音乐版 SHA-256 校验值](releases/SHA256SUMS-v1.8.0.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏)
+[中文更新说明](https://github.com/xhua001/football-academy/releases/tag/v1.9.0) · [SHA-256 校验值](releases/SHA256SUMS-v1.9.0.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏) · [旧版 v1.8.0](https://github.com/xhua001/football-academy/releases/tag/v1.8.0)
+
+## v1.9.0 黄金留存三件套
+
+- **防错过机会导航与经营瘦身**：主看板新增「本周机会胶囊」，合宿营/寒暑假交流杯/球探待选/名宿返校/装备图鉴奖/未侦察正式赛一键直达；部室经营 10 个页签整合为「日常经营 / 球队建设 / 校园生态」3 大分组；杯赛与决赛新增宿敌赛前宣言与复仇战提示。
+- **永久成就奖杯殿堂 + 二周目天赋 + 赛季挑战词条**：24 项跨存档永久成就与青春勋章点数、8 项可自由配额的二周目开局天赋（启动基金/战术笔记/门神特招/维护减免/首免球探/学霸氛围/明星效应/名帅折扣）以及 4 项挑战词条（纯血青训/高压魔鬼/极限预算/重点名校，最高叠加 ×2.07 毕业分）。
+- **梦幻 11 人阵容码约战 + 荣耀海报导出**：导出 `FA1:` 梦幻 11 人阵容码与好友 0 AP 跨校切磋（内置 2 支传奇示例队），并支持一键生成下载 1080×1520 高清梦幻阵容卡与毕业战报 PNG 海报。
+
+### 历史版本 v1.8.0 音乐与美术说明
 
 ## 在球场边听《向绿茵奔跑》
 

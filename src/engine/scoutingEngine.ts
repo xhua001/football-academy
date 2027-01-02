@@ -23,14 +23,19 @@ export function isTrainableTrait(id: string): id is TrainableTraitId {
   return trainableSet.has(id)
 }
 
+function freeScout(state: GameState, tierId: ScoutTierId) {
+  return state.activePerks?.includes('free_scout') && !state.freeScoutUsed && (tierId === 'campus' || tierId === 'city')
+}
+
 export function canRunScout(state: GameState, tierId: ScoutTierId) {
+  if (state.challengeModifiers?.includes('pure_academy')) return { ok: false, reason: '纯血青训挑战中禁用球探特招' }
   const cfg = scoutTiers[tierId]
   if (!cfg) return { ok: false, reason: '未知球探档位' }
   if (state.completed) return { ok: false, reason: '已毕业' }
   if (state.pendingScoutOffer) return { ok: false, reason: '请先处理当前试训名单' }
   if (state.actionPoints < 1) return { ok: false, reason: '本周行动点不足' }
   if (state.reputation < cfg.minReputation) return { ok: false, reason: `需要人气 ${cfg.minReputation}` }
-  if (state.funds < cfg.cost) return { ok: false, reason: '社团经费不足' }
+  if (state.funds < (freeScout(state, tierId) ? 0 : cfg.cost)) return { ok: false, reason: '社团经费不足' }
   return { ok: true }
 }
 
@@ -85,7 +90,8 @@ export function runScout(
     candidates.push(prospect)
   }
 
-  state.funds -= cfg.cost
+  if (freeScout(state, tierId)) state.freeScoutUsed = true
+  else state.funds -= cfg.cost
   state.actionPoints--
   const offer: ScoutOffer = { tier: tierId, targetPosition: targetPos, candidates }
   state.pendingScoutOffer = offer

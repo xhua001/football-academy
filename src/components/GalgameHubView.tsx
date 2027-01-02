@@ -6,6 +6,7 @@ import {getCampusBonuses} from '../engine/campusEngine'
 import {findCampusEvent} from '../engine/campusEventsEngine'
 import {passiveBonuses} from '../engine/heroineEngine'
 import {evaluateMissions} from '../engine/missionEngine'
+import {scanWeeklyOpportunities,type OpportunityTarget,type WeeklyOpportunity} from '../engine/opportunityEngine'
 import {nextMilestone} from '../engine/seasonEngine'
 import type {GameState} from '../engine/types'
 import {calendar,weeklyAP} from '../data/calendar'
@@ -36,8 +37,26 @@ export function HealthCapsules({game:g,inspect}:HealthProps){
     </button>)}</div>
 }
 
-export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,openEvent,openMissions}: Omit<PlayProps,'close'> & HealthProps & {
+type OpenOpportunity=(target:OpportunityTarget)=>void
+
+function OpportunityStrip({opportunities,open}:{opportunities:WeeklyOpportunity[];open:OpenOpportunity}){
+  const [more,setMore]=useState(false)
+  const visible=more?opportunities.slice(3):opportunities.slice(0,3)
+  return <div className="opp-strip" role="group" aria-label="本周机会">
+    <span aria-hidden="true">本周机会</span>
+    {visible.map(({id,label,badge,urgent,target})=>
+      <button key={id} title={label} aria-label={label} data-urgent={urgent}
+        onClick={()=>{setMore(false);open(target)}}>{badge}</button>)}
+    {opportunities.length>3&&<button className="opp-more" onClick={()=>setMore(!more)}
+      aria-label={more?'返回前三项机会':`查看其余 ${opportunities.length-3} 项本周机会`}>
+      {more?'返回':`+${opportunities.length-3}`}
+    </button>}
+  </div>
+}
+
+export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,openEvent,openMissions,openOpportunity}: Omit<PlayProps,'close'> & HealthProps & {
   invite:()=>void; lineup:()=>void; schedule:()=>void; openEvent:()=>void; openMissions:()=>void
+  openOpportunity:OpenOpportunity
 }) {
   const [line,setLine]=useState(0)
   const id=g.selectedHeroineId, h=heroines[id], pending=g.pendingMatch
@@ -47,6 +66,7 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,ope
   const scene=g.actionPoints===0?'night':g.actionPoints===1?'sunset':['club','campus','roof','pitch'][season]
   const activeEvent=g.activeCampusEvent?findCampusEvent(g.activeCampusEvent.eventId):undefined
   const claimableMissions=evaluateMissions(g).claimableCount
+  const opportunities=scanWeeklyOpportunities(g)
   return <section className="gal">
     <Backdrop scene={scene}/>
     <button className="heroine" aria-label={'和'+h.name+'说话'} onClick={()=>setLine((line+1)%4)}>
@@ -57,6 +77,8 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,ope
       <h2>第 <em>{String(g.week).padStart(2,'0')}</em> 周</h2>
       <div className="ap">行动力 <span>{Array.from({length:weeklyAP},(_,i)=><i key={i} className={i<g.actionPoints?'lit':''}/>)}</span> {g.actionPoints}/{weeklyAP} AP</div>
       <p>{events.join(' · ')||'日常训练'}</p>
+      {opportunities.length>0&&<OpportunityStrip key={g.week+'-'+opportunities.map(o=>o.id).join('-')}
+        opportunities={opportunities} open={openOpportunity}/>}
       {activeEvent&&<button className="event-alert" onClick={openEvent}>
         <Sparkles/><span>本周突发 · {activeEvent.title}</span><b>0 AP</b>
       </button>}

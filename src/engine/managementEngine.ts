@@ -1,14 +1,19 @@
 import { activities, sponsors } from '../data/sponsors'
 import { calendar } from '../data/calendar'
-import { defaultCoach, findCoach } from '../data/coaches'
+import { defaultCoach, findCoach, type CoachDefinition } from '../data/coaches'
 import { homeId } from './tournaments'
 import { facilityDefinition, getCampusBonuses } from './campusEngine'
 import { gainAffection, passiveBonuses } from './heroineEngine'
 import { weeklyFanIncome } from './clubCultureEngine'
 import type { GameState } from './types'
 
+export function coachTerms(state: GameState, coach: CoachDefinition) {
+  if (!state.activePerks?.includes('coach_discount')) return coach
+  return { ...coach, signingFee: Math.round(coach.signingFee * 0.75), monthlySalary: Math.round(coach.monthlySalary * 0.75) }
+}
+
 export function getActiveCoach(state: GameState) {
-  return findCoach(state.activeCoachId) ?? defaultCoach
+  return coachTerms(state, findCoach(state.activeCoachId) ?? defaultCoach)
 }
 
 export function reachedNationalSemifinal(state: GameState) {
@@ -19,7 +24,7 @@ export function reachedNationalSemifinal(state: GameState) {
 export function canRecruitCoach(state: GameState, coachId: string): boolean {
   const coach = findCoach(coachId)
   if (!coach || state.completed || state.hiredCoachIds.includes(coachId) ||
-      state.actionPoints < 1 || state.funds < coach.signingFee) return false
+      state.actionPoints < 1 || state.funds < coachTerms(state, coach).signingFee) return false
   return state.reputation >= coach.requiredReputation ||
     (!!coach.unlockTrophy && state.trophies.includes(coach.unlockTrophy)) ||
     (coach.unlockTrophy === 'national_cup' && reachedNationalSemifinal(state))
@@ -28,11 +33,12 @@ export function canRecruitCoach(state: GameState, coachId: string): boolean {
 export function recruitCoach(state: GameState, coachId: string) {
   const coach = findCoach(coachId)
   if (!coach || !canRecruitCoach(state, coachId)) throw new Error('教练未解锁、已签约或资源不足')
+  const terms = coachTerms(state, coach)
   state.actionPoints--
-  state.funds -= coach.signingFee
+  state.funds -= terms.signingFee
   state.hiredCoachIds.push(coachId)
   state.activeCoachId = coachId
-  return coach
+  return terms
 }
 
 export function selectCoach(state: GameState, coachId: string) {
@@ -122,7 +128,8 @@ export function weeklyBudget(state: GameState) {
   const bond = passiveBonuses(state)
   const maintenance = state.facilities.reduce((sum, p) =>
     sum + facilityDefinition(p.facilityId).upkeep * p.level, 0)
-  const upkeep = Math.round(maintenance * (1 - bond.discount) * (state.week === 25 ? 2 : 1))
+  const upkeepRate = state.activePerks?.includes('upkeep_cut') ? 0.8 : 1
+  const upkeep = Math.round(maintenance * (1 - bond.discount) * (state.week === 25 ? 2 : 1) * upkeepRate)
   const coach = getActiveCoach(state)
   const monthEnd = calendar[state.week - 1].month !== calendar[state.week]?.month
   const monthlySubsidy = monthEnd ? Math.round(2000 * (1 + campus.monthlyBonus)) : 0
@@ -139,7 +146,8 @@ export function weeklyBudget(state: GameState) {
   const sponsorIncome = monthEnd ? monthlySponsors : 0
   const points = 5 + campus.trainingPoints + (monthEnd ? monthlyPoints : 0)
   const fanIncome = weeklyFanIncome(state)
-  const income = 500 + campus.income + monthlySubsidy + sponsorIncome + fanIncome
+  const baseSubsidy = state.challengeModifiers?.includes('tight_budget') ? 350 : 500
+  const income = baseSubsidy + campus.income + monthlySubsidy + sponsorIncome + fanIncome
   const availableFunds = Math.max(0, state.funds + income - upkeep)
   const salaryShortfall = Math.max(0, coachSalary - availableFunds)
   const balance = Math.max(0, availableFunds - coachSalary)
@@ -147,7 +155,7 @@ export function weeklyBudget(state: GameState) {
   const weeksLeft = calendar.slice(state.week).filter(w => w.month === calendar[state.week - 1].month).length
   return { campus, bond, coach, monthlySponsors, monthlyPoints, weeksLeft, balance,
     bill: { income, upkeep, upkeepShortfall, points, sponsorIncome, coachSalary, salaryShortfall,
-      monthEnd, monthlySubsidy, facilityIncome: campus.income, baseSubsidy: 500, fanIncome } }
+      monthEnd, monthlySubsidy, facilityIncome: campus.income, baseSubsidy, fanIncome } }
 }
 
 export function applyWeeklyManagement(state: GameState) {

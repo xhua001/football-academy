@@ -1,4 +1,5 @@
 import { difficulties } from '../data/difficulties'
+import { seasonRules } from './achievementEngine'
 import { defaultCoach, findCoach } from '../data/coaches'
 import { consumables } from '../data/consumables'
 import { formations } from '../data/formations'
@@ -268,7 +269,8 @@ export function createMatch(state: GameState, rng: Rng = Math.random,
     keeperMinutes: {},
     fatigue: Object.fromEntries(ids.map(id => [id, 0])),
     tacticsBonus: getCampusBonuses(state).tactics + (fixture.tier === 'practice' ? 0 : bonuses.tactics),
-    opponentMultiplier: difficulties[state.difficulty].opponentMultiplier,
+    opponentMultiplier: fixture.tier === 'practice' ? difficulties[state.difficulty].opponentMultiplier
+      : seasonRules(state.difficulty, state.challengeModifiers).officialOpponentMultiplier,
     events: [], keyMoment: null, momentSchedule: scheduleMoments(rng),
     guaranteeMinute: 76 + index(15, rng), checkedIds: [],
   }

@@ -9,10 +9,11 @@ import {detectActiveCombos} from '../engine/campusEngine'
 import {canRecruitCoach,cancelSponsor,previewActivity,recruitCoach,renewSponsor,runActivity,
   selectCoach,signSponsor,sponsorPayout,sponsorSlots,weeklyBudget} from '../engine/managementEngine'
 import {evaluateMissions} from '../engine/missionEngine'
+import {scanWeeklyOpportunities} from '../engine/opportunityEngine'
 import {buyConsumable} from '../engine/progressionEngine'
 import {nextMilestone} from '../engine/seasonEngine'
 import {ArtImage,Backdrop} from '../renderer/ArtImage'
-import {cash,itemEffect,labels,Modal,percent,Tabs,useOverlay,type PlayProps} from './ui'
+import {cash,itemEffect,labels,Modal,percent,useOverlay,type PlayProps} from './ui'
 import {describeBonus} from './CampusBuildModal'
 import {Expedition, ExpeditionCard} from './Expedition'
 import {ScoutingPanel} from './ScoutingPanel'
@@ -23,6 +24,11 @@ import {CareAndCupPanel} from './CareAndCupPanel'
 
 const tabs={ledger:'经营账本',camp:'特训合宿',cup:'交流杯与理疗',honors:'荣誉与情报',fans:'粉丝与名宿',scout:'球探特招',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
 export type ManagementTab=keyof typeof tabs
+const groups:{label:string;tabs:ManagementTab[]}[]=[
+  {label:'日常经营',tabs:['ledger','sponsor','coach','shop']},
+  {label:'球队建设',tabs:['scout','camp','cup']},
+  {label:'校园生态',tabs:['club','fans','honors']},
+]
 const specialties={...labels,expBonus:'训练经验',youthBonus:'高一高二成长'}
 function strengths(c:CoachDefinition){
   const gains=Object.entries(c.trainingBonus).map(([k,v])=>specialties[k as keyof typeof specialties]+' +'+percent(v))
@@ -93,6 +99,16 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
 }){
   const [tab,setTab]=useState<ManagementTab>(initialTab)
   const [cancel,setCancel]=useState('')
+  function selectTab(next:ManagementTab){
+    setTab(next)
+    setCancel('')
+  }
+  useEffect(()=>selectTab(initialTab),[initialTab])
+  const activeGroup=groups.find(group=>group.tabs.includes(tab))!
+  const pendingTabs=new Set<ManagementTab>()
+  for(const {target} of scanWeeklyOpportunities(g)){
+    if(target.kind==='manage')pendingTabs.add(target.tab)
+  }
   const [notice,setNotice]=useState<{title:string;body:ReactNode}>()
   const [show,setShow]=useState<Show>()
   const [exploring,setExploring]=useState(false)
@@ -127,7 +143,20 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
       <ClipboardList/>赛季委托{claimableMissions>0?` (${claimableMissions})`:''}
     </button>}
   </>}>
-    <Tabs tabs={{...tabs,scout:g.pendingScoutOffer?'球探特招 · 待选':'球探特招'}} value={tab} change={t=>{setTab(t);setCancel('')}}/>
+    <nav className="manage-groups" aria-label="经营分组">
+      {groups.map(group=>{
+        const pending=group.tabs.some(key=>pendingTabs.has(key))
+        return <button key={group.label} aria-pressed={activeGroup===group}
+          onClick={()=>selectTab(activeGroup===group?tab:group.tabs[0])}>
+          {group.label}{pending&&<span className="manage-dot" role="img" aria-label="有本周机会"/>}
+        </button>
+      })}
+    </nav>
+    <nav className="tabs manage-tabs" aria-label={activeGroup.label}>
+      {activeGroup.tabs.map(key=><button key={key} aria-pressed={tab===key} onClick={()=>selectTab(key)}>
+        {tabs[key]}{pendingTabs.has(key)&&<span className="manage-dot" role="img" aria-label="有本周机会"/>}
+      </button>)}
+    </nav>
     {tab==='scout'&&<ScoutingPanel game={g} commit={commit}/>}
     {tab==='camp'&&<TrainingCampPanel game={g} commit={commit}/>}
     {tab==='cup'&&<CareAndCupPanel game={g} commit={commit}/>}
@@ -149,7 +178,7 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
           <span>每月赞助 {cash(monthlySponsors)} · {monthlyPoints} 训练点</span>
           <span>主教练 {coach.name} · 月薪 {cash(coach.monthlySalary)}</span>
           <small>仅在任教练领取薪资</small>
-          <button className="soft" onClick={()=>setTab('sponsor')}>赞助合同 {g.sponsors.length} / {slots}</button>
+          <button className="soft" onClick={()=>selectTab('sponsor')}>赞助合同 {g.sponsors.length} / {slots}</button>
         </article>
         <article className="card"><h3>校园相性 · {detectActiveCombos(g.facilities).length} / 16</h3>
           <span>{describeBonus(campus)||'建设施获得加成'}</span>

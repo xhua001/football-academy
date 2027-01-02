@@ -130,10 +130,13 @@ function PracticeCalendar({game:g,commit,lineup}:Omit<PlayProps,'close'> & {line
   </div>
 }
 
-export function ScheduleModal({game:g,commit,close,lineup}:PlayProps & {lineup:()=>void}){
+export function ScheduleModal({game:g,commit,close,lineup,openDreamMatch}:PlayProps & {lineup:()=>void;openDreamMatch?:()=>void}){
   const [tab,setTab]=useState<keyof typeof tabs>('practice')
   const m=g.pendingMatch
-  return <Modal title="赛程中心" close={close} tools={<small>第 {g.week} 周 · {g.actionPoints} AP</small>}>
+  return <Modal title="赛程中心" close={close} className="schedule-sheet" tools={<>
+    <small>第 {g.week} 周 · {g.actionPoints} AP</small>
+    {openDreamMatch&&<button className="soft" onClick={openDreamMatch}>梦幻切磋与海报</button>}
+  </>}>
     {m&&<button className="gold" onClick={lineup}>{tiers[m.tier]} · 对阵 {rivalName(m.rivalId)} · 前往布阵</button>}
     <Tabs tabs={tabs} value={tab} change={setTab}/>
     {tab==='practice'?<PracticeCalendar game={g} commit={commit} lineup={lineup}/>:
