@@ -5,6 +5,7 @@ import { homeId } from './tournaments'
 import { facilityDefinition, getCampusBonuses } from './campusEngine'
 import { gainAffection, passiveBonuses } from './heroineEngine'
 import { weeklyFanIncome } from './clubCultureEngine'
+import { coachWeeklyMorale, getCoachProgress } from './draftAndCoachEngine'
 import type { GameState } from './types'
 
 export function coachTerms(state: GameState, coach: CoachDefinition) {
@@ -144,6 +145,7 @@ export function weeklyBudget(state: GameState) {
   // Round the aggregate once, after discounts and the week 25 multiplier.
   const upkeep = facilityWeeklyUpkeep(state, maintenance, 1)
   const coach = getActiveCoach(state)
+  const coachMorale = coachWeeklyMorale(coach, getCoachProgress(state, coach.id).level)
   const monthEnd = calendar[state.week - 1].month !== calendar[state.week]?.month
   const monthlySubsidy = monthEnd ? Math.round(2000 * (1 + campus.monthlyBonus)) : 0
   const coachSalary = monthEnd ? coach.monthlySalary : 0
@@ -166,13 +168,13 @@ export function weeklyBudget(state: GameState) {
   const balance = Math.max(0, availableFunds - coachSalary)
   const upkeepShortfall = Math.max(0, upkeep - state.funds - income)
   const weeksLeft = calendar.slice(state.week).filter(w => w.month === calendar[state.week - 1].month).length
-  return { campus, bond, coach, monthlySponsors, monthlyPoints, weeksLeft, balance,
+  return { campus, bond, coach, coachMorale, monthlySponsors, monthlyPoints, weeksLeft, balance,
     bill: { income, upkeep, upkeepShortfall, points, sponsorIncome, coachSalary, salaryShortfall,
       monthEnd, monthlySubsidy, facilityIncome: campus.income, baseSubsidy, fanIncome } }
 }
 
 export function applyWeeklyManagement(state: GameState) {
-  const { bill, campus, bond, coach, balance } = weeklyBudget(state)
+  const { bill, campus, bond, coachMorale, balance } = weeklyBudget(state)
   if (bill.monthEnd) {
     for (const contract of state.sponsors) {
       if (sponsors.some(s => s.id === contract.sponsorId))
@@ -185,7 +187,7 @@ export function applyWeeklyManagement(state: GameState) {
   state.reputation += reputationDelta
   for (const p of state.roster) {
     p.fatigue = Math.max(0, p.fatigue - 8 - bond.recovery - campus.recovery)
-    p.morale = Math.min(100, p.morale + campus.morale + (coach.weeklyMorale ?? 0))
+    p.morale = Math.min(100, p.morale + campus.morale + coachMorale)
     p.academics = Math.min(100, p.academics + campus.study)
   }
   return { ...bill, reputationDelta }

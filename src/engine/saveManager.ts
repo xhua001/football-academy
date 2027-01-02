@@ -1,6 +1,8 @@
 import { roundWeeks, weeklyAP } from '../data/calendar'
+import { hydrateClubIdentity } from '../data/clubIdentity'
 import { trails } from '../data/trails'
 import { hydrateLoadouts } from './loadout'
+import { hydrateDraftAndCoach } from './draftAndCoachEngine'
 import { hydrateRetentionOptions } from './achievementEngine'
 import { hydrateLeagueBook } from './league'
 import { hydrateEventsAndMissions } from './missionEngine'
@@ -9,6 +11,8 @@ import { hydrateCampTracker } from './developmentEngine'
 import { hydrateHonors } from './honorsEngine'
 import { hydrateClubCulture, parseAlumniList } from './clubCultureEngine'
 import { hydrateAlbum } from './cheerAndAlbumEngine'
+import { hydratePersona, readPlayerPersona } from './personaEngine'
+import { hydrateMinigameAndGuide } from './minigameAndGuideEngine'
 import { hydrateLineupPresets } from './presetEngine'
 import { hydrateMiniCups } from './careAndCupEngine'
 import { awakenings } from '../data/development'
@@ -86,6 +90,7 @@ function player(data: Data, index: number, initial?: Player): Player {
   }
   const awakening = awakenings.find(a => a.id === data.awakening)
   if (awakening) p.awakening = awakening.id
+  readPlayerPersona(p, data)
   return p
 }
 
@@ -206,8 +211,11 @@ export function migrateGameState(raw: unknown): GameState {
   } else if (isData(data.protagonist)) {
     s.roster[0] = player(captain, 0, s.roster[0])
   }
+  hydratePersona(s, data.lastPepTalkWeek)
+  hydrateMinigameAndGuide(s, data.lastMinigameWeek, data.onboardingDismissed, data.onboardingBonusClaimed)
   s.roster.forEach((p,i) => { p.loadout = strings(roster[i]?.loadout ?? (p.isProtagonist ? captain.loadout : undefined)) })
   hydrateLoadouts(s, data.inventory, data.discoveredItems, data.claimedItemMilestones)
+  hydrateDraftAndCoach(s, data.pendingFreshmanDraft, data.coachProgress, player)
   const party = strings(expedition.partyIds)
   if (party.length === 5 && new Set(party).size === 5 && party.every(id => s.roster.some(p => p.id === id))) {
     s.expedition.partyIds = party
@@ -227,6 +235,7 @@ export function migrateGameState(raw: unknown): GameState {
   hydrateCampTracker(s, data.campTracker)
   hydrateHonors(s, data.rivalIntel, data.rivalRecords, data.seasonStats, data.awardHistory)
   hydrateClubCulture(s, data.clubCulture)
+  s.clubIdentity = hydrateClubIdentity(data.clubIdentity)
   hydrateAlbum(s, data.youthAlbum)
   hydrateLineupPresets(s, data.lineupPresets)
   hydrateMiniCups(s, data.miniCupCompleted)

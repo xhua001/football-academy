@@ -4,12 +4,15 @@ import {
   getFanTier, inviteAlumniMentor, runClubActivity, weeklyFanIncome,
 } from '../engine/clubCultureEngine'
 import { cash, labels, type PlayProps } from './ui'
+import { jerseyMentors } from '../engine/personaEngine'
+import { publicPlayerName } from '../engine/protagonist'
 
 export function ClubCulturePanel({ game: g, commit }: Pick<PlayProps, 'game' | 'commit'>) {
   const culture = g.clubCulture ?? { fans: 0, heat: 0, lastActivityWeek: 0, lastAlumniWeek: 0, alumniWall: [] }
   const tier = getFanTier(culture.fans)
   const next = fanTiers.find(t => t.minFans > culture.fans)
   const cd = alumniCooldownRemaining(g)
+  const mentors = jerseyMentors(g)
   return <div className="stack">
     <section className="card highlight">
       <h3><Heart/> 社团粉丝 · {tier.name}</h3>
@@ -36,11 +39,15 @@ export function ClubCulturePanel({ game: g, commit }: Pick<PlayProps, 'game' | '
     {culture.alumniWall.length ? <div className="cards">
       {culture.alumniWall.map(a => {
         const check = canInviteAlumniMentor(g, a.id)
+        const name = publicPlayerName(a)
         return <article key={a.id} className="card">
-          <h3>{a.name} <span className="badge">{a.quality} · {a.position}</span></h3>
+          <h3>{a.jerseyNumber && <span className="jersey-tag">#{a.jerseyNumber}</span>} {name} <span className="badge">{a.quality} · {a.position}</span></h3>
           <small>综合 {a.overall} · 第 {a.graduatedYear} 学年离队 · {a.honor}</small>
+          {a.jerseyNumber && <small className="jersey-legacy">{mentors.includes(a)
+            ? `在球队名册传承此背号，${labels[a.specialtyStat]} +2（每人一次，受属性上限限制）`
+            : '该背号由最近入选的同号名宿传承'}</small>}
           <span>指导效果：全队 {labels[a.specialtyStat]} +{alumniMentorConfig.statGain}、经验 +{alumniMentorConfig.teamExp}，同位置学弟额外 +{alumniMentorConfig.samePosBonusExp} 经验与士气</span>
-          <button className="soft" disabled={!check.ok} onClick={() => commit(s => { inviteAlumniMentor(s, a.id) }, `${a.name} 返校指导学弟！`)}>
+          <button className="soft" disabled={!check.ok} onClick={() => commit(s => { inviteAlumniMentor(s, a.id) }, `${name} 返校指导学弟！`)}>
             {check.ok ? '邀请返校指导' : check.reason}
           </button>
         </article>

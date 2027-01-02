@@ -2,6 +2,7 @@ import {generateRivalSquad,pickRecruitCandidates} from '../data/rivals'
 import {getCampusBonuses} from './campusEngine'
 import {passiveBonuses} from './heroineEngine'
 import {adjustSatisfaction} from './managementEngine'
+import {addCoachExp} from './draftAndCoachEngine'
 import {gainExp,rollDrop} from './progressionEngine'
 import {recordMatchChemistry} from './tacticsEngine'
 import {recordMatchHonorsData} from './honorsEngine'
@@ -12,7 +13,7 @@ import {resolveFixture} from './tournaments'
 import type {MatchState} from './matchEngine'
 import type {GameState,Rng} from './types'
 
-export interface MatchResult extends Partial<Pick<MatchState,'events'|'stats'|'keeperMinutes'|'savesByPlayer'|'chemistryExpMultiplier'>> {
+export interface MatchResult extends Partial<Pick<MatchState,'events'|'stats'|'keeperMinutes'|'savesByPlayer'|'chemistryExpMultiplier'|'coachId'>> {
  matchId:string;homeGoals:number;awayGoals:number;finished?:boolean
  minutes?:Record<string,number>;fatigue?:Record<string,number>
 }
@@ -71,5 +72,7 @@ export function settleMatchResult(s:GameState,result:MatchResult,rng:Rng=Math.ra
  const fanGain=recordMatchFanGain(s,tier,x,y)
  s.pendingMatch=null
  s.playedThisWeek=true
- return {funds,points,exp,item,playerGrowth,fanGain}
+ const coachId=result.coachId&&s.hiredCoachIds.includes(result.coachId)?result.coachId:s.activeCoachId
+ const coachGrowth=addCoachExp(s,tier==='practice'?(won?40:25):(won?85:50),coachId)
+ return {funds,points,exp,item,playerGrowth,fanGain,coachGrowth}
 }

@@ -323,7 +323,7 @@ describe('中场指挥', () => {
     schedulePracticeMatch(training, rival.id)
     const practiceMatch = createMatch(training, highRoll)
     s.week = 5
-    advanceWeek(s)
+    advanceWeek(s, () => 0.5)
     const official = createMatch(s, highRoll)
     selectCoach(s, 'default_pe')
     const normal = createMatch(s, highRoll)

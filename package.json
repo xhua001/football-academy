@@ -1,6 +1,6 @@
 {
   "name": "football-academy",
-  "version": "1.9.1",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "build:win-exe": "powershell -ExecutionPolicy Bypass -File scripts/build-win-exe.ps1",
+    "build:android-apk": "powershell -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1",
     "android:sync": "npm run build && npx cap sync android"
   },
   "dependencies": {

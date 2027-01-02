@@ -1,3 +1,5 @@
+import type { FormState } from './persona'
+
 export const statKeys = ['shooting','passing','speed','defense','stamina','gk'] as const
 export type Stat=typeof statKeys[number]
 export type Stats=Record<Stat,number>
@@ -9,6 +11,7 @@ export const priorities:Record<Position,Stat[]> = {
  GK:['gk','defense','speed'], DF:['defense','stamina','speed'], MF:['passing','stamina','defense'], FW:['shooting','speed','passing']
 }
 export interface Player {
+ jerseyNumber?:number; form?:FormState; inheritedFrom?:string
  loadout?:string[]
  id:string; name:string; isProtagonist?:boolean; isHiddenHuaTangtang?:boolean; allPositionMastery?:boolean
  position:Position; secondaryPosition?:Position; awakening?:AwakeningId

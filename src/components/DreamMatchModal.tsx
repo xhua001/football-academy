@@ -42,8 +42,9 @@ function PosterPreview({ game, mode, change }: { game: GameState; mode: PosterMo
     setSaving(true)
     setNotice('')
     try {
-      const { method, fileName } = await savePosterPng(game, mode)
-      if (method === 'share') setNotice('已交给系统分享 ' + fileName)
+      const { method, fileName, path } = await savePosterPng(game, mode)
+      if (method === 'native') setNotice('已保存到手机相册：' + (path ?? 'Pictures/绿茵青春物语/' + fileName))
+      else if (method === 'share') setNotice('已交给系统分享 ' + fileName)
       else if (method === 'download') setNotice('已请求下载 ' + fileName)
       else setNotice('请长按海报预览图，选择“保存图片”。')
     } catch (e) {

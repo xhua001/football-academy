@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { CloudRain, FastForward, Link2, Moon, Sparkles, Sun, Wind } from 'lucide-react'
 import { assetManifest, assetSources, characterSources, v2Assets } from '../data/assetManifest'
 import { defaultCoach, findCoach } from '../data/coaches'
 import { consumables } from '../data/consumables'
 import { formations, type FormationId } from '../data/formations'
+import { forms } from '../data/persona'
 import { getRivalDeclaration } from '../data/rivalQuotes'
 import { passiveBonuses } from '../engine/heroineEngine'
+import { publicPlayerName as playerName } from '../engine/protagonist'
 import { heroines } from '../data/heroines'
 import {
   activateCoachHalftimeTactic, effectiveLineup, matchChemistry, previewKeyMoment,
@@ -15,7 +17,7 @@ import {
 import type { GameState, HeroineId, Player, Position } from '../engine/types'
 import { opposingForward } from '../renderer/matchCanvas'
 import { ArtImage } from '../renderer/ArtImage'
-import { Modal, Tabs, percent, playerName, rating, tiers, useOverlay } from './ui'
+import { Modal, Tabs, percent, rating, tiers, useOverlay } from './ui'
 
 const weatherIcons = { sunny: Sun, rainy: CloudRain, windy: Wind, night: Moon }
 export function WeatherBadge({ weather }: { weather: MatchWeather }) {
@@ -36,6 +38,26 @@ export function PlayerArt({ player }: { player: Player }) {
     : player.isProtagonist ? characterSources('protagonist')
     : assetSources(assetManifest.portraits[player.portraitId])
   return <ArtImage sources={sources} className={player.isProtagonist ? 'match-hero' : 'match-face'}/>
+}
+
+export function AceSkillCutIn({skill, player, dismiss}: {
+  skill: NonNullable<MatchEvent['aceSkill']>; player: Player; dismiss: () => void
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(dismiss, 1700)
+    return () => window.clearTimeout(timer)
+  }, [dismiss, skill])
+  return <div className="ace-banner" role="status" style={{'--ace':skill.color} as CSSProperties}>
+    <button onClick={dismiss} title="点击跳过" aria-label={skill.playerName+' · '+skill.title+'，点击跳过'}>
+      <PlayerArt player={player}/>
+      <span className="ace-lines">
+        <span>{player.jerseyNumber && <b>#{player.jerseyNumber}</b>} {skill.playerName} · 觉醒</span>
+        <strong>{skill.title}</strong>
+        <span>“{skill.quote}”</span>
+      </span>
+      <span className="ace-skip" aria-hidden="true">跳过 »</span>
+    </button>
+  </div>
 }
 
 export function LeaderBanner({player}: {player: Player}) {
@@ -210,6 +232,15 @@ export function PreMatchBriefing({match:m,game,opponent,skip,toggle,start}:{
         {declaration.history&&<small>{declaration.history}</small>}
       </blockquote>}
       {labels.map((label,i)=><Compare key={label} label={label} home={ours[i]} away={theirs[i]}/>)}
+      <div className="brief-forms" aria-label="首发状态">
+        <b>首发状态</b>
+        {home.map(p=>{
+          const form=forms[p.form??'normal']
+          return <span key={p.id} className={'form-badge '+(p.form??'normal')} title={form.label}>
+            #{p.jerseyNumber} {playerName(p)} {form.arrow}
+          </span>
+        })}
+      </div>
       <div className="brief-tactics">
         <div><strong>天气 · {weatherCfg.name}</strong><small>{weatherCfg.description}</small></div>
         <div>
@@ -267,7 +298,7 @@ export function Substitutions({match:m,change}:{match:MatchState;change:Change})
     return <button key={p.id} className={'tv-player'+(!on&&fit?' fits':'')} disabled={full}
       aria-pressed={p.id===(on?out:incoming)}
       onClick={()=>{if(on){setSelected(p.id);setIncoming('')}else setIncoming(p.id)}}>
-      <span>#{m.home.indexOf(p)+1} {on?slot:p.position}　{playerName(p)} {goals>0?'⚽'+goals:''}</span>
+      <span>#{p.jerseyNumber??m.home.indexOf(p)+1} {on?slot:p.position}　{playerName(p)} {forms[p.form??'normal'].arrow} {goals>0?'⚽'+goals:''}</span>
       <small>{!fit ? m.formationReliefIds.includes(p.id)?'错位已豁免':'错位 ↓' : !on?'适配':'在场'} · OVR {rating(p)}</small>
       <Energy match={m} player={p}/>
     </button>

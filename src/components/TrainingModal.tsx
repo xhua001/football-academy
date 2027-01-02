@@ -7,6 +7,7 @@ import {statKeys} from '../data/players'
 import {seasonRules} from '../engine/achievementEngine'
 import {playSfx} from '../engine/audioEngine'
 import {getActiveCoach} from '../engine/managementEngine'
+import {canPlayFreeKickMinigame} from '../engine/minigameAndGuideEngine'
 import {expNeed,previewTrain,smartAllocate,train,useConsumable,type TrainingPreview,type TrainingReport} from '../engine/progressionEngine'
 import type {GameState,Player,Stat} from '../engine/types'
 import {ArtImage} from '../renderer/ArtImage'
@@ -21,7 +22,7 @@ const sorters={
   疲劳:(a:Player,b:Player)=>a.fatigue-b.fatigue,
   学业:(a:Player,b:Player)=>a.academics-b.academics
 }
-type TrainingProps=PlayProps & {openRoster:(id:string)=>void}
+type TrainingProps=PlayProps & {openRoster:(id:string)=>void;openMinigame:()=>void}
 type Row=TrainingReport['entries'][number]
 
 function StatIcon({stat}:{stat:Stat}){
@@ -276,6 +277,7 @@ function Settlement({game:g,commit,report,efficiency,openRoster,again,close}:Tra
 
 export function TrainingModal(props:TrainingProps){
   const {game:g,commit,close}=props
+  const canPlay=canPlayFreeKickMinigame(g)
   const [target,setTarget]=useState<string>()
   const [result,setResult]=useState<{report:TrainingReport;efficiency:number}>()
   const [playing,setPlaying]=useState(false)
@@ -322,6 +324,9 @@ export function TrainingModal(props:TrainingProps){
           }}/>跳过训练动画{sessionOnly&&'（仅本次）'}
         </label>
       </>}>
+      {!result&&<button className="kick-entry gold" disabled={!canPlay} onClick={props.openMinigame}>
+        <Target/>射门靶心加练 (0 AP)<span>{canPlay?'每周 1 次':g.completed?'已毕业':'本周已完成'}</span>
+      </button>}
       {result?<Settlement {...props} {...result} again={()=>setResult(undefined)}/>:
         <Plan game={g} commit={commit} target={target} choose={setTarget} start={start}/>}
     </Modal>

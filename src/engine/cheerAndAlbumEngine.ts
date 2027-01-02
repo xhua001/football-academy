@@ -26,13 +26,19 @@ const albumLimit = 60
 function trimAlbum(memories: AlbumMemory[]): AlbumMemory[] {
   let excess = memories.length - albumLimit
   if (excess <= 0) return memories
-  // Keep insertion order. Only drop milestones if they alone exceed the limit.
-  const kept = memories.filter(memory => {
-    if (excess <= 0 || memory.category !== 'match') return true
-    excess--
-    return false
-  })
-  return kept.slice(-albumLimit)
+  // Evict oldest entries within each tier, retaining the chronology of survivors.
+  // Even an imported album consisting entirely of letters must not lose a letter.
+  let kept = memories
+  for (const tier of ['match', 'bond', 'milestone'] as const) {
+    kept = kept.filter(({ category }) => {
+      if (excess <= 0 || category === 'farewell') return true
+      if (tier !== 'milestone' && category !== tier) return true
+      excess--
+      return false
+    })
+    if (!excess) break
+  }
+  return kept
 }
 
 export function recordAlbumMemory(state: GameState, entry: AlbumMemory): boolean {
@@ -43,7 +49,7 @@ export function recordAlbumMemory(state: GameState, entry: AlbumMemory): boolean
   return state.youthAlbum.at(-1)?.id === entry.id
 }
 
-const validCategories = new Set<AlbumMemory['category']>(['trophy', 'match', 'bond', 'award', 'cup'])
+const validCategories = new Set<AlbumMemory['category']>(['trophy', 'match', 'bond', 'award', 'cup', 'farewell'])
 
 export function hydrateAlbum(state: GameState, raw: unknown) {
   const list: AlbumMemory[] = []

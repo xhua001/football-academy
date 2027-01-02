@@ -1,5 +1,6 @@
 import { seasonRules } from './achievementEngine'
 import { getActiveCoach } from './managementEngine'
+import { addCoachExp, coachLevelScale, getCoachProgress } from './draftAndCoachEngine'
 import { calendar } from '../data/calendar'
 import { consumables } from '../data/consumables'
 import { priorities, statKeys } from '../data/players'
@@ -137,11 +138,12 @@ export function previewTrain(state: GameState, stat: Stat, playerId?: string): T
   const campus = getCampusBonuses(state)
   const bond = passiveBonuses(state)
   const bonus = getActiveCoach(state).trainingBonus
+  const scale = coachLevelScale(getCoachProgress(state).level)
   const baseMultiplier = calendar[state.week - 1].trainingMultiplier
   const campusBonus = campus[stat]
   const heroineBonus = bond.training
-  const coachBonus = bonus[stat] ?? 0
-  const expBonus = bonus.expBonus ?? 0
+  const coachBonus = (bonus[stat] ?? 0) * scale
+  const expBonus = (bonus.expBonus ?? 0) * scale
   const totalEfficiency = baseMultiplier * (1 + campusBonus + heroineBonus + coachBonus)
   const fatigueDelta = focused ? 24 : 16
   const duringTerm = state.week < 21 || (state.week > 24 && state.week < 45)
@@ -158,7 +160,7 @@ export function previewTrain(state: GameState, stat: Stat, playerId?: string): T
     }
     const fatigueAfter = Math.min(100, p.fatigue + fatigueDelta)
     const academicsAfter = Math.max(0, p.academics - (duringTerm ? 1 : 0))
-    const youthBonus = p.grade < 3 ? bonus.youthBonus ?? 0 : 0
+    const youthBonus = p.grade < 3 ? (bonus.youthBonus ?? 0) * scale : 0
     const injuryProbability = Math.max(0, fatigueAfter - 70) / 100 * (1 - campus.injuryReduction) * (1 - bond.injuryReduction)
     entries.push({
       playerId: p.id, youthBonus, fatigueAfter, academicsAfter, injuryProbability,
@@ -207,5 +209,6 @@ export function train(state: GameState, stat: Stat, playerId?: string, rng: Rng 
   if (report.entries.some(e => e.injured) && !validateLineup(state).valid) {
     autoBestLineup(state)
   }
+  addCoachExp(state, 18)
   return { exp: plan.expectedExp, growth: plan.expectedGrowth, trainedIds: plan.eligibleIds, report }
 }

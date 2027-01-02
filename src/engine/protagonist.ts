@@ -1,4 +1,5 @@
 import {weeklyAP} from '../data/calendar'
+import {hydrateClubIdentity,type ClubIdentity} from '../data/clubIdentity'
 import {hydrateRetentionOptions,openingFunds} from './achievementEngine'
 import {equippedPlayer,starterInventory} from './loadout'
 import {defaultCoach} from '../data/coaches'
@@ -7,13 +8,16 @@ import {formations} from '../data/formations'
 import {makePlayer,mapStats,priorities} from '../data/players'
 import {traitStats} from '../data/traits'
 import {createHeroines} from './heroineEngine'
+import {isJerseyNumber,jerseyPreferences} from '../data/persona'
 import {autoAssignMatchRoles} from './tacticsEngine'
 import {newLeague} from './tournaments'
 import type {Difficulty,FormationId,GameState,Player,Position,Stats,Legacy} from './types'
 
+const hiddenName='华堂堂'
+
 export function createProtagonist(name:string,position:Position):Player{
  const player=makePlayer('captain',name.trim()||'队长',position,40,0)
- const hidden=player.name==='华堂堂'
+ const hidden=player.name===hiddenName
  player.isProtagonist=true
  player.isHiddenHuaTangtang=hidden
  player.allPositionMastery=hidden
@@ -45,7 +49,7 @@ export function validateLineup(s:GameState){
  })
  return {valid:!errors.length,errors,warnings}
 }
-const positions:Position[]=['GK','DF','MF','FW']
+export const positions:readonly Position[]=['GK','DF','MF','FW']
 function rating(p:Player,pos:Position){
  const stats=effectiveStats(p,pos)
  return priorities[pos].reduce((sum,key,i)=>sum+stats[key]*(3-i),0)
@@ -72,14 +76,43 @@ export function bestLineupIds(pool:Player[],formation:FormationId){
  const best=plans.get(limits.join(''))??Array.from(plans.values()).sort((a,b)=>b.picks.length-a.picks.length||b.score-a.score)[0]
  return positions.flatMap(pos=>best.picks.filter(([role])=>role===pos).map(([,id])=>id))
 }
+export function publicPlayerName(p:Pick<Player,'name'|'isHiddenHuaTangtang'>){
+ return p.isHiddenHuaTangtang||p.name.trim()===hiddenName?'队长':p.name
+}
+
+// Keep number allocation alongside roster initialization so it does not depend on progression.
+export function assignDefaultJerseyNumbers(roster: Player[]) {
+  const used = new Set<number>()
+  const unnumbered: Player[] = []
+  // Reserve existing numbers first, even when a signing replaces an early slot.
+  for (const p of roster) {
+    if (isJerseyNumber(p.jerseyNumber) && !used.has(p.jerseyNumber)) used.add(p.jerseyNumber)
+    else if (p.isProtagonist) unnumbered.unshift(p)
+    else unnumbered.push(p)
+  }
+  let next = 1
+  for (const p of unnumbered) {
+    const preferred = p.isProtagonist && !used.has(10) ? 10 : jerseyPreferences[p.position].find(n => !used.has(n))
+    while (used.has(next)) next++
+    if (next > 99) throw new Error('没有可用背号')
+    p.jerseyNumber = preferred ?? next
+    used.add(p.jerseyNumber)
+  }
+}
+
 export function autoBestLineup(s:GameState){
+ // Opening squad, freshmen, scout signings and post-match recruits all enter here.
+ // A full-roster signing can already have replaced one of the four draft places.
+ if(s.pendingFreshmanDraft?.defaultEnrolledIds.some(id=>!s.roster.some(p=>p.id===id)))s.pendingFreshmanDraft=null
+ assignDefaultJerseyNumbers(s.roster)
+ for(const p of s.roster)p.form??='normal'
  const pool=s.roster.filter(available)
  s.lineupIds=bestLineupIds(pool,s.formation)
  s.benchIds=pool.filter(p=>!s.lineupIds.includes(p.id)).sort((a,b)=>rating(b,b.position)-rating(a,a.position)).slice(0,7).map(p=>p.id)
  return {lineupIds:s.lineupIds,benchIds:s.benchIds}
 }
 export function createInitialGameState(difficulty:Difficulty,schoolName:string,protagonistName:string,protagonistPos:Position,
- legacy?:Legacy,options?:{perks?:string[];challenges?:string[]}):GameState{
+ legacy?:Legacy,options?:{perks?:string[];challenges?:string[];clubIdentity?:ClubIdentity}):GameState{
  const config=difficulties[difficulty]
  const captain=createProtagonist(protagonistName,protagonistPos)
  if(legacy)captain.stats=mapStats(k=>Math.min(100,captain.stats[k]+Math.floor(legacy.gene[k]*.08)))
@@ -96,6 +129,7 @@ export function createInitialGameState(difficulty:Difficulty,schoolName:string,p
  return p
  })]
  const state:GameState={
+ clubIdentity:hydrateClubIdentity(options?.clubIdentity),
  scheduledPractices:[],inventory:starterInventory(),discoveredItems:Object.keys(starterInventory()),claimedItemMilestones:[],chemistryPairs:{},
  activeCampusEvent:null,eventTracker:{lastEventWeek:0,recentIds:[],resolvedCount:0},missionState:{yearlyWins:0,yearlyExamPassed:false,claimedIds:[]},
  pendingScoutOffer:null,

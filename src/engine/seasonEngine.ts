@@ -2,20 +2,23 @@ import {calendar,examWeeks,roundWeeks,weeklyAP} from '../data/calendar'
 import {returnLoadout} from './loadout'
 import {seasonRules} from './achievementEngine'
 import {makePlayer} from '../data/players'
+import {yearlyAwardRewards} from '../data/honors'
 import {rivals} from '../data/rivals'
 import {getCampusBonuses} from './campusEngine'
 import {passiveBonuses,resolveEndings} from './heroineEngine'
 import {applyWeeklyManagement,reachedNationalSemifinal} from './managementEngine'
-import {autoBestLineup,available,validateLineup} from './protagonist'
-import {maybeTriggerCampusEvent} from './campusEventsEngine'
+import {autoBestLineup,available,positions,validateLineup} from './protagonist'
+import {createFreshmanDraft,expireFreshmanDraftIfDue} from './draftAndCoachEngine'
+import {careerWeekOf,maybeTriggerCampusEvent} from './campusEventsEngine'
 import {hydrateTactics} from './tacticsEngine'
 import {settleYearlyAwards} from './honorsEngine'
 import {inductAlumni} from './clubCultureEngine'
+import {assignDefaultJerseyNumbers,generateSeniorFarewellLetters,rollWeeklyForm} from './personaEngine'
 import {fixture,newLeague,resolveFixture,scheduleOfficialMatch} from './tournaments'
-import type {GameState,Grade,Rng,Position} from './types'
+import type {GameState,Grade,Rng,Player} from './types'
 
 export const hasBlockingPendingMatch=(s:GameState)=>s.pendingMatch!==null
-export const careerWeek=(s:GameState)=>(s.year-1)*52+s.week
+export const careerWeek=(s:GameState)=>careerWeekOf(s.year,s.week)
 
 export const officialWeek = (week:number) => Object.values(roundWeeks).some(rounds=>rounds.includes(week))
 export const practiceFee = (s:GameState,rank:number) =>
@@ -73,6 +76,8 @@ export function recruitPlayerFromOffer(s:GameState,playerId:string,replaceId?:st
  if(s.expedition.partyIds?.includes(s.roster[index].id))s.expedition.partyIds=null
  s.roster[index]=p
  }else s.roster.push(p)
+ p.form ??= 'normal'
+ assignDefaultJerseyNumbers(s.roster)
  s.pendingRecruit=null
  autoBestLineup(s)
  hydrateTactics(s,s.matchRoles,s.chemistryPairs)
@@ -97,10 +102,17 @@ function examine(s:GameState){
  if([19,45].includes(s.week)&&s.roster.every(p=>!p.suspendedWeeks))s.funds+=6000
  if(s.week===45)s.reputation+=Math.floor(s.roster.filter(p=>!p.suspendedWeeks).length/2)
 }
-function promote(s:GameState){
+function honorSeniors(s:GameState,finalYear:boolean){
+ const awards=settleYearlyAwards(s)
+ // JSON omits unawarded prizes. Keep the live record identical after a reload.
+ if(awards)for(const {key} of Object.values(yearlyAwardRewards))if(!awards[key])delete awards[key]
+ const seniors=s.roster.filter(p=>p.grade===3&&(finalYear||!p.isProtagonist))
+ inductAlumni(s,seniors,s.year)
+ generateSeniorFarewellLetters(s,seniors)
+}
+function promote(s:GameState,rng:Rng){
  if(reachedNationalSemifinal(s))s.nationalSemifinal=true
- settleYearlyAwards(s)
- inductAlumni(s,s.roster.filter(p=>!p.isProtagonist&&p.grade===3),s.year)
+ honorSeniors(s,false)
  s.seasonStats={}
  s.year=s.year===1?2:3
  s.week=1
@@ -108,12 +120,17 @@ function promote(s:GameState){
  s.roster=s.roster.filter(p=>p.isProtagonist||p.grade<3)
  if(s.expedition.partyIds?.some(id=>!s.roster.some(p=>p.id===id)))s.expedition.partyIds=null
  for(const p of s.roster)p.grade=p.grade===1?2:3
- const positions:Position[]=['GK','DF','MF','FW']
+ const enrolledFreshmen:Player[]=[]
  const names=s.year===2?['常乐','秦明','周子扬','姚星']:['章扬','武晨','郭路','夏航']
  for(const [i,pos] of positions.entries()){
  if(s.roster.length>=28)break
- s.roster.push(makePlayer('fresh-'+s.year+'-'+i,names[i],pos,34+3*s.year,i+s.year*7))
+ const fresh=makePlayer('fresh-'+s.year+'-'+i,names[i],pos,34+3*s.year,i+s.year*7)
+ fresh.form='normal'
+ s.roster.push(fresh)
+ enrolledFreshmen.push(fresh)
  }
+ assignDefaultJerseyNumbers(s.roster)
+ if(enrolledFreshmen.length===4)createFreshmanDraft(s,enrolledFreshmen,rng)
  s.leagueState=newLeague(s.year)
  s.cupBrackets={city_cup:null,national_cup:null,world_cup:null}
  s.missionState??={yearlyWins:0,yearlyExamPassed:false,claimedIds:[]}
@@ -123,10 +140,10 @@ function promote(s:GameState){
  hydrateTactics(s,s.matchRoles,s.chemistryPairs)
 }
 function graduate(s:GameState){
+ s.pendingFreshmanDraft=null
  s.activeCampusEvent=null
  s.pendingScoutOffer=null
- settleYearlyAwards(s)
- inductAlumni(s,s.roster.filter(p=>p.grade===3),s.year)
+ honorSeniors(s,true)
  s.endings=resolveEndings(s)
  s.unlockedEndings=[...new Set([...s.unlockedEndings,...Object.values(s.endings)])]
  if(!s.unlockedCGs.includes('graduation'))s.unlockedCGs.push('graduation')
@@ -142,18 +159,22 @@ function graduate(s:GameState){
 // Start-of-week exams apply before the fixture. Suspension expires on the next transition.
 function enterNextWeek(s:GameState,rng:Rng){
  const recovering=s.roster.some(p=>!available(p))
+ const reinstated=new Set<string>()
  for(const p of s.roster){
+ if(p.suspendedWeeks===1)reinstated.add(p.id)
  p.suspendedWeeks=Math.max(0,p.suspendedWeeks-1)
  p.injuryWeeks=Math.max(0,p.injuryWeeks-1)
  if(s.year===1&&s.week<=2){p.stats.stamina=Math.min(p.quality==='SSR'?120:100,p.stats.stamina+1);p.fatigue=Math.min(100,p.fatigue+10)}
  }
  if(s.week===52&&s.year===3){graduate(s);return}
- if(s.week===52)promote(s)
+ if(s.week===52)promote(s,rng)
  else s.week++
+ expireFreshmanDraftIfDue(s)
  s.actionPoints=weeklyAP;s.playedThisWeek=false
  if(examWeeks.includes(s.week))examine(s)
  if(recovering||!validateLineup(s).valid)autoBestLineup(s)
  scheduleOfficialMatch(s,rng)
+ rollWeeklyForm(s,rng,reinstated)
  maybeTriggerCampusEvent(s)
 }
 

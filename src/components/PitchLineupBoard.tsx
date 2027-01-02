@@ -1,13 +1,14 @@
-import {useState} from 'react'
+import {useState,type CSSProperties} from 'react'
+import {defaultClubIdentity,kitInk} from '../data/clubIdentity'
 import {WandSparkles,Flag,Hammer,Sparkles,Link2,ShieldCheck} from 'lucide-react'
 import {formations} from '../data/formations'
 import {tacticalLinks} from '../data/tactics'
-import {autoBestLineup,available,validateLineup} from '../engine/protagonist'
+import {autoBestLineup,available,publicPlayerName as playerName,validateLineup} from '../engine/protagonist'
 import {forfeitPendingMatch} from '../engine/seasonEngine'
 import {autoAssignMatchRoles,evaluateLineupChemistry} from '../engine/tacticsEngine'
 import {applyLineupPreset,defaultPresetNames,saveLineupPreset} from '../engine/presetEngine'
 import type {FormationId,MatchRoles} from '../engine/types'
-import {Modal,playerName,QPortrait,rating,rivalName,tiers,type PlayProps} from './ui'
+import {Modal,QPortrait,rating,rivalName,tiers,type PlayProps} from './ui'
 import {describeBonus} from './CampusBuildModal'
 import {TeamAutoEquipPanel,type WorkshopTab} from './WorkshopModal'
 
@@ -19,6 +20,8 @@ export function PitchLineupBoard({game:g,commit,close,kickoff,openWorkshop}:Play
   const [warn,setWarn]=useState(false)
   const [autoEquipOpen,setAutoEquipOpen]=useState(false)
   const shape=formations[g.formation]
+  const {primary,secondary}=g.clubIdentity?.homeKit ?? defaultClubIdentity.homeKit
+  const kitStyle={'--kit-primary':primary,'--kit-secondary':secondary,'--kit-ink':kitInk(primary)} as CSSProperties
   const reserve=g.roster.filter(p=>!g.lineupIds.includes(p.id)&&!g.benchIds.includes(p.id))
   const player=(id:string)=>g.roster.find(p=>p.id===id)
   const picked=player(selected)
@@ -138,7 +141,7 @@ export function PitchLineupBoard({game:g,commit,close,kickoff,openWorkshop}:Play
       </div>
     </div>
     <div className="lineup">
-      <div className="pitch">
+      <div className="pitch" style={kitStyle}>
         <svg viewBox="0 0 600 520" preserveAspectRatio="none" aria-label="足球场">
           <g stroke="#ffffffae" fill="none" strokeWidth="2.5">
             <rect x="15" y="15" width="570" height="490"/>
@@ -171,7 +174,8 @@ export function PitchLineupBoard({game:g,commit,close,kickoff,openWorkshop}:Play
           return <button className={'pin '+(mismatch||bad?'mismatch':'')} key={i}
             style={{left:x*100+'%',top:(y*.93+.025)*100+'%'}} aria-pressed={!!p&&p.id===selected}
             disabled={!p&&i!==g.lineupIds.length} onClick={()=>p?swap(p.id):fill(false)}>
-            {p&&<QPortrait p={p}/>}<span>{position} {p?playerName(p):'空缺'}</span>
+            {p&&<><QPortrait p={p}/><strong className="pin-jersey">#{p.jerseyNumber??g.roster.indexOf(p)+1}</strong></>}
+            <span>{position} {p?playerName(p):'空缺'}</span>
             {roleMarks.length>0&&<i className="pin-roles" title="战术职责">{roleMarks.join('·')}</i>}
             {bad?<b>{p.suspendedWeeks?'禁赛':'受伤'}</b>:mismatch&&<b>错位</b>}
           </button>
@@ -185,12 +189,12 @@ export function PitchLineupBoard({game:g,commit,close,kickoff,openWorkshop}:Play
         {Array.from({length:7},(_,i)=>{
           const p=player(g.benchIds[i])
           return p?<button className="seat" key={i} aria-pressed={selected===p.id} onClick={()=>swap(p.id)}>
-            <QPortrait p={p}/>{p.position}　{playerName(p)}<b>{available(p)?rating(p):p.suspendedWeeks?'禁赛':'受伤'}</b>
+            <QPortrait p={p}/>#{p.jerseyNumber??g.roster.indexOf(p)+1} {p.position}　{playerName(p)}<b>{available(p)?rating(p):p.suspendedWeeks?'禁赛':'受伤'}</b>
           </button>:<button key={i} disabled={!reserve.some(t=>t.id===selected&&available(t))} onClick={()=>fill(true)}>空席 {i+1}</button>
         })}
         <h3>预备队　{reserve.length}</h3>
         {reserve.map(p=><button className="seat" key={p.id} aria-pressed={selected===p.id} disabled={!available(p)} onClick={()=>swap(p.id)}>
-          <QPortrait p={p}/>{p.position}　{playerName(p)}<b>{available(p)?rating(p):p.suspendedWeeks?'禁赛':'受伤'}</b>
+          <QPortrait p={p}/>#{p.jerseyNumber??g.roster.indexOf(p)+1} {p.position}　{playerName(p)}<b>{available(p)?rating(p):p.suspendedWeeks?'禁赛':'受伤'}</b>
         </button>)}
       </div>
     </div>

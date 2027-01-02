@@ -1,4 +1,6 @@
 import pkg from '../../package.json'
+import { defaultClubIdentity, drawCrestCanvas, kitInk } from '../data/clubIdentity'
+import { publicPlayerName } from '../engine/protagonist'
 import { difficulties } from '../data/difficulties'
 import { dreamLineup, squadOvr } from '../engine/squadShareEngine'
 import type { GameState, MatchTier, PlayerSeasonStat } from '../engine/types'
@@ -26,8 +28,8 @@ function honors(state: GameState) {
   })
   return {
     cups: cups.join('   /   ') || '首座奖杯，等我们去赢',
-    scorer: scorer ? scorer.name + ' · ' + scorer.goals + ' 球' : boot ? boot.name + ' · ' + boot.value : '待揭晓',
-    mvp: mvp?.name ?? history.find(a => a.mvp)?.mvp?.name ?? '待揭晓',
+    scorer: scorer ? publicPlayerName(scorer) + ' · ' + scorer.goals + ' 球' : boot ? publicPlayerName(boot) + ' · ' + boot.value : '待揭晓',
+    mvp: publicPlayerName(mvp ?? history.find(a => a.mvp)?.mvp ?? { name: '待揭晓' }),
   }
 }
 
@@ -73,9 +75,11 @@ export function renderSquadPosterCanvas(state: GameState, mode: PosterMode): HTM
   }
   ctx.restore()
 
-  panel(54, 40, 99, 42, 21, accent)
-  text('v' + pkg.version, 104, 62, 25, ink, 'center', 88)
-  text(state.schoolName, 174, 62, 32, accent, 'left', 590)
+  const { homeKit, crestId, crestColor } = state.clubIdentity ?? defaultClubIdentity
+  drawCrestCanvas(ctx, crestId, homeKit.primary, crestColor, 86, 61, 38)
+  text(state.schoolName, 138, 62, 32, accent, 'left', 530)
+  panel(690, 40, 99, 42, 21, accent)
+  text('v' + pkg.version, 740, 62, 25, ink, 'center', 88)
   text(titles[mode], 50, 139, 57, 'white', 'left', 728)
   const week = ['', '高一', '高二', '高三'][state.year] + ' · 第 ' + state.week + ' 周'
   const difficulty = { normal: '普通', hard: '困难', hell: '炼狱' }[state.difficulty]
@@ -117,10 +121,12 @@ export function renderSquadPosterCanvas(state: GameState, mode: PosterMode): HTM
     ctx.strokeStyle = color
     ctx.stroke()
     text(String(ovr), x - 41, y - 15, 28, 'white', 'center', 50)
-    panel(x + 3, y - 46, 68, 32, 9, color)
-    text(slot.position, x + 37, y - 29, 22, ink, 'center')
-    text(player.quality, x + 37, y + 4, 21, color, 'center')
-    text(player.name, x, y + 39, 27, 'white', 'center', 152)
+    panel(x - 1, y - 49, 78, 32, 9, homeKit.secondary)
+    panel(x + 1, y - 47, 74, 28, 7, homeKit.primary)
+    text('#' + (player.jerseyNumber ?? state.roster.indexOf(player) + 1), x + 38, y - 32, 23, kitInk(homeKit.primary), 'center')
+    text(slot.position, x + 13, y + 2, 18, 'white', 'center', 32)
+    text(player.quality, x + 56, y + 2, 18, color, 'center', 40)
+    text(publicPlayerName(player), x, y + 39, 27, 'white', 'center', 152)
   }
 
   const honor = honors(state)
@@ -182,26 +188,47 @@ export function downloadPosterPng(state: GameState, mode: PosterMode): string {
   return fileName
 }
 
+interface PosterBridge {
+  isNativePlatform?: () => boolean
+  Plugins?: {
+    PosterSaver?: {
+      savePng?: (options: { base64: string; fileName: string }) => Promise<{ saved: boolean; path?: string }>
+    }
+  }
+}
+
 export async function savePosterPng(state: GameState, mode: PosterMode): Promise<{
-  method: 'share' | 'download' | 'longpress'; fileName: string
+  method: 'native' | 'share' | 'download' | 'longpress'; fileName: string; path?: string
 }> {
   const fileName = posterFileName(state, mode)
   const canvas = renderSquadPosterCanvas(state, mode)
-  const blob = await pngBlob(canvas)
+  const { Capacitor } = globalThis as { Capacitor?: PosterBridge }
+  const native = Capacitor?.isNativePlatform?.()
+  if (native) {
+    try {
+      const saver = Capacitor?.Plugins?.PosterSaver
+      if (saver?.savePng) {
+        const base64 = pngDataUrl(canvas).slice(pngPrefix.length)
+        const result = await saver.savePng({ base64, fileName })
+        if (result.saved) return { method: 'native', fileName, path: result.path }
+      }
+    } catch { /* Older Android versions and storage errors use the web fallback. */ }
+  }
   const nav = globalThis.navigator
+  let blob: Blob | undefined
   if (typeof nav?.share === 'function' && typeof nav.canShare === 'function' && typeof File !== 'undefined') {
+    blob = await pngBlob(canvas)
     const files = [new File([blob], fileName, { type: 'image/png' })]
     if (nav.canShare({ files })) {
       await nav.share({ files, title: fileName })
       return { method: 'share', fileName }
     }
   }
-  const { Capacitor } = globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }
-  if (Capacitor?.isNativePlatform?.() || /\bwv\b/i.test(nav?.userAgent ?? '')) {
+  if (native || /\bwv\b/i.test(nav?.userAgent ?? '')) {
     return { method: 'longpress', fileName }
   }
   if (typeof URL.createObjectURL === 'function' && typeof URL.revokeObjectURL === 'function') {
-    const url = URL.createObjectURL(blob)
+    const url = URL.createObjectURL(blob ?? await pngBlob(canvas))
     try { download(fileName, url) } finally {
       // Give the browser a chance to take ownership of the download first.
       setTimeout(() => URL.revokeObjectURL(url), 1000)

@@ -9,6 +9,7 @@ import type {GameState} from '../engine/types'
 import {calendar,weeklyAP} from '../data/calendar'
 import {heroineIds, heroines, type Expression} from '../data/heroines'
 import {ArtImage, Backdrop} from '../renderer/ArtImage'
+import {OnboardingBanner} from './OnboardingBanner'
 import {captainName, formatCaptainText, gradeNames, rivalName, tiers, type PlayProps} from './ui'
 
 const talk = {
@@ -43,8 +44,10 @@ function OpportunityStrip({opportunities,open}:{opportunities:WeeklyOpportunity[
   return <div className="opp-strip" role="group" aria-label="本周机会">
     <span aria-hidden="true">本周机会</span>
     {visible.map(({id,label,badge,urgent,target})=>
-      <button key={id} title={label} aria-label={label} data-urgent={urgent}
-        onClick={()=>{setMore(false);open(target)}}>{badge}</button>)}
+      <button key={id} title={label} aria-label={label} data-urgent={urgent} data-kind={target.kind}
+        onClick={()=>{setMore(false);open(target)}}>
+        {badge}{target.kind==='draft'&&urgent&&' · 本周截止'}
+      </button>)}
     {opportunities.length>3&&<button className="opp-more" onClick={()=>setMore(!more)}
       aria-label={more?'返回前三项机会':`查看其余 ${opportunities.length-3} 项本周机会`}>
       {more?'返回':`+${opportunities.length-3}`}
@@ -52,8 +55,8 @@ function OpportunityStrip({opportunities,open}:{opportunities:WeeklyOpportunity[
   </div>
 }
 
-export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,openEvent,openMissions,openOpportunity}: Omit<PlayProps,'close'> & HealthProps & {
-  invite:()=>void; lineup:()=>void; schedule:()=>void; openEvent:()=>void; openMissions:()=>void
+export function GalgameHubView({game:g,commit,train,invite,lineup,schedule,inspect,openEvent,openMissions,openOpportunity}: Omit<PlayProps,'close'> & HealthProps & {
+  train:()=>void; invite:()=>void; lineup:()=>void; schedule:()=>void; openEvent:()=>void; openMissions:()=>void
   openOpportunity:OpenOpportunity
 }) {
   const [line,setLine]=useState(0)
@@ -67,6 +70,7 @@ export function GalgameHubView({game:g,commit,invite,lineup,schedule,inspect,ope
   const opportunities=scanWeeklyOpportunities(g)
   return <section className="gal">
     <Backdrop scene={scene}/>
+    <OnboardingBanner game={g} commit={commit} train={train} lineup={lineup} schedule={schedule} invite={invite}/>
     <button className="heroine" aria-label={'和'+h.name+'说话'} onClick={()=>setLine((line+1)%4)}>
       <ArtImage sources={characterSources(id,expressions[line])}/>
     </button>

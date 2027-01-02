@@ -1,6 +1,8 @@
 import { alumniMentorConfig, clubActivities, fanTiers, type ClubActivityId, type FanTier } from '../data/clubCulture'
 import { priorities, statKeys } from '../data/players'
+import { isJerseyNumber } from '../data/persona'
 import { gainExp, statCap } from './progressionEngine'
+import { publicPlayerName } from './protagonist'
 import type { AlumniEntry, ClubCultureState, GameState, Grade, MatchTier, Player, Position, Quality, Stat } from './types'
 
 export { clubActivities, fanTiers, alumniMentorConfig }
@@ -122,7 +124,8 @@ export function inductAlumni(state: GameState, candidates: readonly Player[], ye
   for (const item of ranked) {
     const entry: AlumniEntry = {
       id: item.p.id,
-      name: item.p.name,
+      name: publicPlayerName(item.p),
+      ...(isJerseyNumber(item.p.jerseyNumber) && { jerseyNumber: item.p.jerseyNumber }),
       position: item.p.position,
       quality: item.p.quality,
       overall: item.overall,
@@ -200,6 +203,7 @@ export function parseAlumniList(raw: unknown): AlumniEntry[] {
     list.push({
       id: item.id,
       name: item.name,
+      ...(isJerseyNumber(item.jerseyNumber) && { jerseyNumber: item.jerseyNumber }),
       position: pos,
       quality: qualVal(item.quality),
       overall: Math.max(1, Math.min(125, Math.trunc(num(item.overall)) || 60)),

@@ -2,12 +2,14 @@ import {useState} from 'react'
 import {ChevronRight, Images, FolderOpen, Music, Play, RotateCcw, Square, Trophy} from 'lucide-react'
 import {assetManifest, assetSources, characterSources} from '../data/assetManifest'
 import {difficulties} from '../data/difficulties'
+import {defaultClubIdentity} from '../data/clubIdentity'
 import {facilityDefinition} from '../engine/campusEngine'
 import {openingFunds,perkCost,seasonRules} from '../engine/achievementEngine'
 import {createInitialGameState} from '../engine/protagonist'
 import type {Difficulty, GameState, Legacy, Position} from '../engine/types'
 import {ArtImage, Backdrop} from '../renderer/ArtImage'
-import {RetentionOptions} from './AchievementsModal'
+import {RetentionOptions} from './RetentionOptions'
+import {ClubIdentityPicker} from './ClubIdentityPanel'
 import {cash, difficultyNames, Modal, Sound, type SoundProps} from './ui'
 
 type Props = SoundProps & {
@@ -22,6 +24,7 @@ export function TitleScreen(props: Props) {
   const [school,setSchool] = useState('青禾中学')
   const [captain,setCaptain] = useState('')
   const [position,setPosition] = useState<Position>('MF')
+  const [clubIdentity,setClubIdentity] = useState(defaultClubIdentity)
   const [options,setOptions] = useState<{perks:string[];challenges:string[]}>({perks:[],challenges:[]})
   const canStart = !!school.trim() && !!captain.trim() && perkCost(options.perks) <= props.points
   const legacy = mode === 'plus' ? props.legacy : undefined
@@ -60,7 +63,7 @@ export function TitleScreen(props: Props) {
     {mode && <Modal title={legacy?'继承新周目':'足球部入部申请'} close={()=>setMode(null)}>
       <form className="stack" onSubmit={e=>{
         e.preventDefault()
-        if(canStart) props.start(createInitialGameState(difficulty,school,captain,position,legacy,options))
+        if(canStart) props.start(createInitialGameState(difficulty,school,captain,position,legacy,{...options,clubIdentity}))
       }}>
         {legacy && <div className="notice gold">继承经费 {cash(legacy.funds)}、传奇球员的部分能力、徽章和回忆</div>}
         <div className="cards three">
@@ -83,6 +86,7 @@ export function TitleScreen(props: Props) {
             <option value="FW">FW 前锋</option><option value="MF">MF 中场</option><option value="DF">DF 后卫</option><option value="GK">GK 门将</option>
           </select></label>
         </div>
+        <ClubIdentityPicker identity={clubIdentity} change={setClubIdentity}/>
         <RetentionOptions {...options} points={props.points} change={setOptions}/>
         <div className="notice" aria-live="polite">
           {difficultyNames[difficulty]} · 开局经费 {cash(selected.funds)} · 及格 {selected.redline} 分 · 正式赛对手 ×{selected.opponent} · 毕业评分 ×{selected.score}

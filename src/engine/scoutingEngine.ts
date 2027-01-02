@@ -5,6 +5,7 @@ import {
   type ScoutTargetPosition, type ScoutTierConfig, type ScoutTierId, type TrainableTraitId,
 } from '../data/scouting'
 import { returnLoadout } from './loadout'
+import { assignDefaultJerseyNumbers } from './personaEngine'
 import { autoBestLineup } from './protagonist'
 import { hydrateTactics } from './tacticsEngine'
 import type { GameState, Grade, Player, Position, Quality, Rng, ScoutOffer } from './types'
@@ -121,6 +122,8 @@ export function signScoutCandidate(state: GameState, playerId: string, replaceId
   } else {
     state.roster.push(prospect)
   }
+  prospect.form ??= 'normal'
+  assignDefaultJerseyNumbers(state.roster)
   state.pendingScoutOffer = null
   autoBestLineup(state)
   hydrateTactics(state, state.matchRoles, state.chemistryPairs)

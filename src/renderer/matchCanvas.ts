@@ -1,4 +1,6 @@
-import { drawAthlete } from './playerSprite'
+import { drawAthlete, matchColors } from './playerSprite'
+import type { ClubKit } from '../data/clubIdentity'
+import { publicPlayerName } from '../engine/protagonist'
 import { formations } from '../data/formations'
 import type { FieldPlay, MatchState } from '../engine/matchEngine'
 
@@ -164,7 +166,8 @@ export function opposingForward(m:MatchState) {
   return m.away.slice(0,11).filter(p=>p.position==='FW').reduce((a,b)=>a.stats.shooting>=b.stats.shooting?a:b)
 }
 
-export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
+export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState, homeKit?: ClubKit) {
+  const colors = matchColors(homeKit)
   const ctx = canvas.getContext('2d')!
   const turf = document.createElement('canvas')
   const grass = turf.getContext('2d')!
@@ -434,9 +437,10 @@ export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
       ? runners[b].x-runners[a].x : runners[a].y-runners[b].y)
     for (const i of order) {
       const id = ids[i]
-      const number = i < 11 ? m.home.findIndex(p=>p.id===id)+1 : i-10
-      const p = i < 11 ? m.home[number-1] : m.away[i-11]
+      const away = i >= 11
+      const p = away ? m.away[i-11] : m.home.find(player => player.id === id)
       if (!p) continue
+      const number = away ? i-10 : p.jerseyNumber ?? m.home.indexOf(p)+1
       const fatigue = p.fatigue + (i<11 ? m.fatigue[id] ?? 0 : 0)
       sprite(runners[i])
       const held = shot && flight === 1 && (shot.type === 'save' || shot.type === 'shot')
@@ -462,10 +466,13 @@ export function matchCanvas(canvas: HTMLCanvasElement, initial: MatchState) {
         saving && vertical ? (shot?.type === 'goal' ? -Math.sign(dive) : Math.sign(dive)) :
         shooting || owns || slots[i].position==='GK' || !play ? attackDirection : directions[i]
       markers(ctx,clamp(1-fatigue/100),owns,burst && i<11 ? .55 + .45*Math.sin(time*7) : 0)
-      drawAthlete(ctx,{player:p,number,motion,phase,progress,facing,away:i>=11,keeper:slots[i].position==='GK'})
+      const isKeeper = slots[i].position === 'GK'
+      const contrastColor = isKeeper ? (away ? colors.awayKeeper : colors.homeKeeper) : away ? colors.away : undefined
+      drawAthlete(ctx,{player:p,number,motion,phase,progress,facing,away,keeper:isKeeper,
+        kit: !away && !isKeeper ? homeKit : undefined, contrastColor})
       const core=!!p.isProtagonist || p.traits.includes('true_leader')
       if (owns || core || i===target && (shot || waiting) || i===keeper && scene==='keeper_save') {
-        labels.push({index:i,core,text:number+' '+p.name})
+        labels.push({index:i,core,text:number+' '+publicPlayerName(p)})
       }
     }
     if (play && (scene ? flight>0 && flight<1 || kicker>=0 && elapsed<release : elapsed<.5)) {

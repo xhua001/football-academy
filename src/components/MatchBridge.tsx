@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { flushSync } from 'react-dom'
 import { ArrowLeftRight, Gift, FastForward, Heart, Pause, Play, Zap } from 'lucide-react'
 import { consumables } from '../data/consumables'
+import { defaultClubIdentity, kitInk } from '../data/clubIdentity'
 import { heroines, type HeroineId } from '../data/heroines'
 import { heroineCheers } from '../data/cheerAndAlbum'
 import { expNeed, smartAllocate, statCap } from '../engine/progressionEngine'
@@ -11,20 +12,24 @@ import {
   type FieldPlay, type MatchEvent, type MatchState, type ShootoutStyle, type ShootoutZone,
 } from '../engine/matchEngine'
 import { playSfx } from '../engine/audioEngine'
+import { publicPlayerName as playerName } from '../engine/protagonist'
 import type { settleMatchResult } from '../engine/settlement'
 import type { GameState } from '../engine/types'
 import { matchCanvas, opposingForward } from '../renderer/matchCanvas'
+import { matchColors } from '../renderer/playerSprite'
+import { ClubCrestSvg } from './ClubIdentityPanel'
 import {
-  CheerCutIn, GoalCutIn, HalftimeDesk, LeaderBanner, MatchBackdrop, MatchComparison,
+  AceSkillCutIn, CheerCutIn, GoalCutIn, HalftimeDesk, LeaderBanner, MatchBackdrop, MatchComparison,
   MentalityButtons, PenaltyShootoutModal, PlayerArt, PreMatchBriefing, ResultBanner,
   Substitutions, TacticalMoment, WeatherBadge, coachFor, possession,
 } from './MatchOverlays'
-import { cash, itemEffect, Modal, percent, playerName, Sound, type Commit, tiers, type SoundProps } from './ui'
+import { cash, itemEffect, Modal, percent, Sound, type Commit, tiers, type SoundProps } from './ui'
 import { LeagueAwards } from './leagueBoard'
 
 export type Live = {match: MatchState; opponent: string; reputationBefore: number; rewards?: ReturnType<typeof settleMatchResult>}
 type Props = {game: GameState; commit: Commit; live: Live; update: (m: MatchState) => void; leave: () => void; sound: SoundProps}
-type Replay = {event: MatchEvent; special: boolean; power: boolean; review: boolean;
+type Ace = {skill: NonNullable<MatchEvent['aceSkill']>; player: MatchState['home'][number]; minute: number}
+type Replay = {event: MatchEvent; ace?: Ace; special: boolean; power: boolean; review: boolean;
   scene?: NonNullable<MatchState['keyMoment']>['kind']; move?:string}
 const minuteSeconds = .64
 const minuteLabel = (n: number) => String(n).padStart(2,'0') + '′'
@@ -160,6 +165,8 @@ function Summary({live:{match:m,rewards,opponent,reputationBefore},game,commit,l
 export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
   const {match: m,opponent,rewards} = live
   const {schoolName:home,selectedHeroineId:heroine}=game
+  const {homeKit,crestId,crestColor}=game.clubIdentity ?? defaultClubIdentity
+  const awayColor=matchColors(homeKit).away
   const [skipBrief,setSkipBrief]=useState(readSkip)
   const [briefing,setBriefing]=useState(!skipBrief)
   const [pressure,setPressure]=useState<number[]>([])
@@ -171,6 +178,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
   const [cheer,setCheer] = useState(false)
   const [cheerHeroine,setCheerHeroine] = useState<HeroineId>(heroine)
   const [queue,setQueue] = useState<Replay[]>([])
+  const [ace,setAce] = useState<Ace>()
   const [celebrate,setCelebrate] = useState(false)
   const [lines,setLines] = useState<Line[]>(()=>[line(0,'比赛开始！'),...(m.leaderId?[pressureLine(0)]:[])])
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -211,6 +219,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     setCelebrate(false)
   },[replay])
   const dismissCheer = useCallback(() => setCheer(false),[])
+  const dismissAce = useCallback(() => setAce(undefined),[])
 
   function announce(note:Line) {
     setLines(previous=>[...previous,note].slice(-40))
@@ -239,6 +248,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     const play=action(draft)
     if(mode==='skip') {
       setQueue([])
+      setAce(undefined)
       setCheer(false)
       update(draft)
       return
@@ -263,11 +273,12 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
       setQueue(shots.map(event=>{
         // The save event identifies our keeper. Use the same representative
         // forward as the decision card when no opposing shooter was rolled.
+        const ace = event.aceSkill && {skill:event.aceSkill, player:actor(draft,event), minute:event.minute}
         const shot:MatchEvent=event.side?event:event.type==='save'
           ? {...event,side:'away',playerId:opposingForward(m).id}
           : {...event,side:'home'}
         return {
-          event:shot,scene:m.keyMoment?.kind,move:mode===undefined?undefined:m.keyMoment?.choices[mode],
+          event:shot,ace,scene:m.keyMoment?.kind,move:mode===undefined?undefined:m.keyMoment?.choices[mode],
           power:mode===2,review:event.type==='goal_machine'&&!draft.lineupIds.includes(event.playerId!),
           special:event.type==='goal_machine'||(mode===2&&shot.side==='home'&&actor(draft,shot).traits.includes('goal_machine')),
         }
@@ -329,6 +340,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
 
   useLayoutEffect(() => {
     if (!replay) return
+    if (replay.ace) setAce(replay.ace)
     replayTime.current = 0
     const e = replay.event
     if (replay.special || replay.power) playSfx('special')
@@ -374,7 +386,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     }
   })
   useLayoutEffect(() => {
-    const pitch = field.current = matchCanvas(canvas.current!,m)
+    const pitch = field.current = matchCanvas(canvas.current!,m,game.clubIdentity?.homeKit)
     let last = performance.now()
     let handle: number
     function animate(now: number) {
@@ -391,9 +403,9 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
       <div className="match-tier">{m.tier === 'school_league' ? '高中学校联赛' : tiers[m.tier]}
         <span>{m.formation}</span></div>
       <div className="match-score">
-        <strong><i>主</i>{home}</strong>
+        <strong><ClubCrestSvg crestId={crestId} primary={homeKit.primary} accent={crestColor} size={30}/>{home}</strong>
         <div><b>{shownScore('home')} ∶ {shownScore('away')}</b><time>{paused||drawer ? '暂停 ' : ''}{minuteLabel(m.minute)}</time></div>
-        <strong>{opponent}<i>客</i></strong>
+        <strong>{opponent}<i style={{background:awayColor,color:kitInk(awayColor)}}>客</i></strong>
       </div>
       <div className="match-transport">
         <button aria-pressed={!skipBrief} onClick={toggleBrief} title="下场显示赛前简报">简报{skipBrief?'关':'开'}</button>
@@ -409,7 +421,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     </header>
     <StatsBar match={m} pressure={pressure}/>
     <div className="match-field">
-      <canvas ref={canvas} aria-label="绿茵球场，主队身穿绿色球衣，客队身穿红色球衣"/>
+      <canvas ref={canvas} aria-label={`绿茵球场，主队${home}，客队${opponent}`}/>
       {!briefing && leader && <LeaderBanner key={leader.id} player={leader}/>}
       {replay?.power && !celebrate && <div className="power-flash"/>}
     </div>
@@ -455,6 +467,7 @@ export function MatchBridge({game,commit,live,update,leave,sound}: Props) {
     </Modal>}
     {swap && <div className="swap-banner" role="status"><b>↑ {swap.sub}</b><b>↓ {swap.out}</b></div>}
     {cheer && !drawer && <CheerCutIn heroine={cheerHeroine} dismiss={dismissCheer}/>}
+    {ace && !summary && <AceSkillCutIn key={ace.minute+'-'+ace.player.id} skill={ace.skill} player={ace.player} dismiss={dismissAce}/>}
     {replay && celebrate && (goal(replay.event)?
       <GoalCutIn player={actor(m,replay.event)}
         partner={replay.event.partnerId ? m.home.find(p=>p.id===replay.event.partnerId) : undefined}

@@ -3,13 +3,16 @@ import { seasonRules } from './achievementEngine'
 import { defaultCoach, findCoach } from '../data/coaches'
 import { consumables } from '../data/consumables'
 import { formations } from '../data/formations'
-import { statKeys } from '../data/players'
+import { statKeys, type AwakeningId } from '../data/players'
+import { aceSkillCutIns } from '../data/persona'
+import { formMultiplier } from './personaEngine'
 import { generateRivalSquad } from '../data/rivals'
 import { getCampusBonuses } from './campusEngine'
 import { passiveBonuses } from './heroineEngine'
 import { loadoutResonance } from './loadout'
-import { bestLineupIds, effectiveStats, validateLineup } from './protagonist'
+import { bestLineupIds, effectiveStats, publicPlayerName, validateLineup } from './protagonist'
 import { getActiveCoach } from './managementEngine'
+import { coachLevelScale, getCoachProgress } from './draftAndCoachEngine'
 import { heroines } from '../data/heroines'
 import { evaluateAwakeningMatchBonuses, findAwakening } from './developmentEngine'
 import { getUnlockedCheers, heroineCheers } from './cheerAndAlbumEngine'
@@ -21,7 +24,7 @@ import {
   autoAssignMatchRoles, chemistryPairKey, evaluateLineupChemistry, resolveMatchWeather, weatherProfiles,
   type LineupChemistrySummary, type MatchWeather,
 } from './tacticsEngine'
-import type { GameState, MatchRoles, MatchTier, Player, Rng, Stat } from './types'
+import type { CoachProgress, GameState, MatchRoles, MatchTier, Player, Rng, Stat } from './types'
 
 export { settleMatchResult } from './settlement'
 export { weatherProfiles }
@@ -116,6 +119,7 @@ interface KeyMoment {
 }
 export interface MatchEvent {
   minute: number
+  aceSkill?: { awakeningId: AwakeningId; title: string; quote: string; color: string; playerName: string }
   type: 'true_leader' | 'goal' | 'goal_machine' | 'save' | 'miss' | 'substitution' | 'burst' | 'shootout'
   playerId?: string
   partnerId?: string
@@ -150,6 +154,7 @@ export interface MatchState {
   savesByPlayer: Record<string, number>
   keySuccessesByPlayer: Record<string, number>
   coachId: string
+  coachLevel: CoachProgress['level']
   coachTacticActivated: boolean
   coachTacticUntil: number
   formationReliefIds: string[]
@@ -239,6 +244,7 @@ export function createMatch(state: GameState, rng: Rng = Math.random,
     setPieceTakerId: state.matchRoles?.setPieceTakerId && ids.includes(state.matchRoles.setPieceTakerId)
       ? state.matchRoles.setPieceTakerId : defaultRoles.setPieceTakerId,
   }
+  const coachId = getActiveCoach(state).id
   const match: MatchState = {
     matchId: fixture.id, tier: fixture.tier, minute: 0, finished: false, homeGoals: 0, awayGoals: 0,
     home: state.roster.filter(p => ids.includes(p.id)).map(p => ({
@@ -256,7 +262,7 @@ export function createMatch(state: GameState, rng: Rng = Math.random,
     cheerUsed: false,
     activeCheer: null,
     maxSubstitutions, subbedInIds: [], formationReliefIds: [],
-    coachId: getActiveCoach(state).id, coachTacticActivated: false, coachTacticUntil: 0,
+    coachId, coachLevel: getCoachProgress(state, coachId).level, coachTacticActivated: false, coachTacticUntil: 0,
     enableHalftimePause: opts.enableHalftimePause ?? false,
     halftimePaused: false, halftimeDone: false, halftimeUsedSupplies: 0, halftimeSuppliedIds: [],
     stats: {
@@ -369,8 +375,20 @@ function player(match: MatchState, id: string) {
 }
 
 const matchCoach = (m: MatchState) => findCoach(m.coachId) ?? defaultCoach
+function halftimeTactic(m: MatchState) {
+  const base = matchCoach(m).halftimeTactic
+  const scale = coachLevelScale(m.coachLevel)
+  if (scale === 1) return base
+  const tactic = { ...base }
+  // Only the bonuses scale. Duration, passive coach abilities and caps stay fixed.
+  for (const key of ['conversion', 'fatigueReduction', 'passing', 'shooting', 'tempo', 'spiritCharge',
+    'defensiveLine', 'saveBonus', 'substituteBonus', 'teamBonus', 'trailingBonus', 'spirit', 'keyMomentBonus'] as const) {
+    if (base[key] !== undefined) tactic[key] = base[key] * scale
+  }
+  return tactic
+}
 const activeTactic = (m: MatchState) => m.coachTacticActivated && m.minute <= m.coachTacticUntil
-  ? matchCoach(m).halftimeTactic : undefined
+  ? halftimeTactic(m) : undefined
 
 function requireHalftime(m: MatchState) {
   requireLivePlay(m)
@@ -396,7 +414,7 @@ export function setMatchFormation(m: MatchState, formation: MatchState['formatio
 
 export function activateCoachHalftimeTactic(m: MatchState) {
   requireHalftime(m)
-  const tactic = matchCoach(m).halftimeTactic
+  const tactic = halftimeTactic(m)
   if (m.coachTacticActivated || tactic.id === 'none') throw new Error('没有可用的中场指令')
   m.coachTacticActivated = true
   m.coachTacticUntil = m.minute + (tactic.duration ?? 45)
@@ -456,10 +474,12 @@ export function effectiveLineup(match: MatchState): Player[] {
     const lineBonus = defensive ? (tactic?.defensiveLine ?? 0) +
       (match.mentality === 'defend' ? coach.counterDefense ?? 0 : 0) : 0
     const subBonus = match.subbedInIds.includes(id) ? tactic?.substituteBonus ?? 0 : 0
+    const form = formMultiplier(p.form)
     for (const key of statKeys) {
       const tactics = key === 'passing' || key === 'shooting' ? match.tacticsBonus : 0
       const skill = key === 'passing' || key === 'shooting' ? tactic?.[key] ?? 0 : 0
-      stats[key] = Math.round(stats[key] * (1 + (formation.bonuses[key] ?? 0) + tactics) *
+      const base = Math.round(stats[key] * form)
+      stats[key] = Math.round(base * (1 + (formation.bonuses[key] ?? 0) + tactics) *
         (1 + teamBonus + lineBonus + subBonus + skill) * burst)
     }
     return { ...p, position, fatigue, stats }
@@ -494,6 +514,14 @@ function recordShot(m: MatchState, side: 'home' | 'away', outcome: 'goal' | 'sav
   }
 }
 
+function aceSkill(p: Player): MatchEvent['aceSkill'] {
+  if (!p.awakening) return
+  return {
+    awakeningId: p.awakening, ...aceSkillCutIns[p.awakening],
+    playerName: publicPlayerName(p),
+  }
+}
+
 function goal(
   match: MatchState,
   scorer: Player,
@@ -512,6 +540,7 @@ function goal(
   match.events.push({
     minute: match.minute,
     type: guaranteed ? 'goal_machine' : 'goal',
+    ...(side === 'home' && scorer.awakening && { aceSkill: aceSkill(scorer) }),
     playerId: scorer.id,
     partnerId: partner?.id,
     linkName,
@@ -940,7 +969,7 @@ export function previewKeyMoment(match: MatchState): KeyMomentOptionPreview[] {
     evaluateAwakeningMatchBonuses(effectiveLineup(match)).keyMoment + (match.fanKeyMomentBonus ?? 0) + cheerBonus(match).keyMoment
   return moment.choices.map((label, i) => {
     const estimatedRate = bound(base + (powers[i] - opposition * match.opponentMultiplier) / 165 +
-      moraleBonus + tacticBonus + specialistBonus + weatherBonus + chemBonus)
+      moraleBonus + tacticBonus + specialistBonus + weatherBonus + chemBonus + (match.coachLevel >= 5 ? 0.02 : 0))
     return { label, estimatedRate, primaryHint: hints[i], fatigueCost: i === 2 ? 8 : 0,
       tier: estimatedRate >= .7 ? 'high' : estimatedRate >= .45 ? 'medium' : 'low' }
   })
@@ -964,6 +993,7 @@ export function resolveKeyMoment(match: MatchState, choice: number, rng: Rng = M
   else {
     recordShot(match, saving ? 'away' : 'home', saving ? 'save' : 'miss')
     match.events.push({ minute: match.minute, type: saving ? 'save' : 'miss',
+      ...(saving && actor.awakening && { aceSkill: aceSkill(actor) }),
       playerId: actor.id, text: saving ? '化险为夷！' : '皮球擦柱而出！' })
   }
   match.keyMoment = null

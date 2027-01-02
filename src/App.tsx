@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useRef,useState} from 'react'
 import {Briefcase,CalendarDays,ChevronsRight,Coins,Dumbbell,Heart,Images,Map,MessagesSquare,Save,Shirt,Flag,Star,Trophy,Users,Zap} from 'lucide-react'
 import type {AchievementDefinition} from './data/achievements'
 import {loadAchievementMeta,syncAchievements,totalAchievementPoints} from './engine/achievementEngine'
@@ -11,28 +11,38 @@ import {listSaveSlots,loadNgPlusMeta} from './engine/saveManager'
 import {advanceWeekWithSummary,hasBlockingPendingMatch,type WeeklySummary} from './engine/seasonEngine'
 import type {GameState,HeroineId,Legacy} from './engine/types'
 import {TitleScreen} from './components/TitleScreen'
-import {AchievementsModal} from './components/AchievementsModal'
 import {GalgameHubView,HealthCapsules} from './components/GalgameHubView'
-import {CampusView} from './components/CampusView'
-import {VisualNovelModal,type Story} from './components/VisualNovelModal'
-import {PitchLineupBoard} from './components/PitchLineupBoard'
-import {RosterModal} from './components/RosterModal'
-import {WorkshopModal,type WorkshopTab} from './components/WorkshopModal'
-import {CampusEventModal} from './components/CampusEventModal'
-import {MissionBoardModal} from './components/MissionBoardModal'
-import {TrainingModal} from './components/TrainingModal'
-import {ManagementModal,type ManagementTab} from './components/ManagementModal'
-import {ScheduleModal} from './components/ScheduleModal'
-import {DreamMatchModal} from './components/DreamMatchModal'
-import {HeroinesModal} from './components/HeroinesModal'
-import {MatchBridge,type Live} from './components/MatchBridge'
-import {PostMatchRecruitModal} from './components/PostMatchRecruitModal'
-import {GalleryModal} from './components/GalleryModal'
-import {SaveLoadModal,autosave,readAuto,readLegacy,saveProgress} from './components/SaveLoadModal'
-import {GraduationModal} from './components/GraduationModal'
+import type {Story} from './components/VisualNovelModal'
+import type {WorkshopTab} from './components/WorkshopModal'
+import type {ManagementTab} from './components/ManagementModal'
+import type {Live} from './components/MatchBridge'
+import {autosave,readAuto,readLegacy,saveProgress} from './components/saveStorage'
 import {cash,difficultyNames,gradeNames,Modal,playerName,rivalName,Sound,type Commit} from './components/ui'
 
-type Panel='save'|'gallery'|'achievements'|'lineup'|'roster'|'workshop'|'event'|'missions'|'train'|'manage'|'schedule'|'dream'|'bonds'|'report'|'gift'|'restart'
+const AchievementsModal = lazy(() => import('./components/AchievementsModal').then(m => ({ default: m.AchievementsModal })))
+const CampusEventModal = lazy(() => import('./components/CampusEventModal').then(m => ({ default: m.CampusEventModal })))
+const CampusView = lazy(() => import('./components/CampusView').then(m => ({ default: m.CampusView })))
+const DreamMatchModal = lazy(() => import('./components/DreamMatchModal').then(m => ({ default: m.DreamMatchModal })))
+const FreeKickMinigameModal = lazy(() => import('./components/FreeKickMinigameModal').then(m => ({ default: m.FreeKickMinigameModal })))
+const FreshmanDraftModal = lazy(() => import('./components/FreshmanDraftModal').then(m => ({ default: m.FreshmanDraftModal })))
+const GalleryModal = lazy(() => import('./components/GalleryModal').then(m => ({ default: m.GalleryModal })))
+const GraduationModal = lazy(() => import('./components/GraduationModal').then(m => ({ default: m.GraduationModal })))
+const HeroinesModal = lazy(() => import('./components/HeroinesModal').then(m => ({ default: m.HeroinesModal })))
+const ManagementModal = lazy(() => import('./components/ManagementModal').then(m => ({ default: m.ManagementModal })))
+const MatchBridge = lazy(() => import('./components/MatchBridge').then(m => ({ default: m.MatchBridge })))
+const MissionBoardModal = lazy(() => import('./components/MissionBoardModal').then(m => ({ default: m.MissionBoardModal })))
+const PitchLineupBoard = lazy(() => import('./components/PitchLineupBoard').then(m => ({ default: m.PitchLineupBoard })))
+const PostMatchRecruitModal = lazy(() => import('./components/PostMatchRecruitModal').then(m => ({ default: m.PostMatchRecruitModal })))
+const RosterModal = lazy(() => import('./components/RosterModal').then(m => ({ default: m.RosterModal })))
+const SaveLoadModal = lazy(() => import('./components/SaveLoadModal').then(m => ({ default: m.SaveLoadModal })))
+const ScheduleModal = lazy(() => import('./components/ScheduleModal').then(m => ({ default: m.ScheduleModal })))
+const TrainingModal = lazy(() => import('./components/TrainingModal').then(m => ({ default: m.TrainingModal })))
+const VisualNovelModal = lazy(() => import('./components/VisualNovelModal').then(m => ({ default: m.VisualNovelModal })))
+const WorkshopModal = lazy(() => import('./components/WorkshopModal').then(m => ({ default: m.WorkshopModal })))
+
+const loading = <div className="toast" role="status">加载中…</div>
+
+type Panel='save'|'gallery'|'achievements'|'lineup'|'roster'|'workshop'|'event'|'missions'|'train'|'minigame'|'manage'|'schedule'|'dream'|'bonds'|'report'|'gift'|'restart'|'draft'
 const dock=[
   ['train','训练中心',Dumbbell],['manage','部室经营',Briefcase],['schedule','赛程',CalendarDays],['lineup','布阵',Users],
   ['roster','球员',Shirt],['bonds','羁绊',Heart]
@@ -87,6 +97,7 @@ function WeeklyReport({game:g,report:r,close,inspect,jump}:{
         <b>{gradeNames[r.currentYear]} · 第 {r.currentWeek} 周</b>
         <span>{calendar[r.currentWeek-1].events.join(' · ')||'日常训练'}</span>
         {r.year!==r.currentYear&&<span>新生入队 {r.newFreshmenCount} 人 · 现有 {g.roster.length} 人</span>}
+        {g.pendingFreshmanDraft&&<button className="primary" onClick={()=>jump('draft')}>前往春季选秀会</button>}
         {r.practiceCancellation&&<b className="red">{r.practiceCancellation}</b>}
         {r.nextMilestone&&<small>{r.nextMilestone.weeksAway} 周后 · {r.nextMilestone.label}</small>}
         {!g.completed&&<div className="row wrap">
@@ -279,11 +290,18 @@ export default function App(){
         <button className="icon" onClick={achievements} aria-label="成就殿堂" title="成就殿堂"><Trophy/></button>
         <button className="icon" onClick={save} aria-label="存档与读取"><Save/></button>
       </header>
-      {campus?<CampusView game={game} commit={commit} inspect={inspect}
-        openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>
+      {campus?<Suspense fallback={loading}>
+        <CampusView game={game} commit={commit} inspect={inspect}
+          openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>
+      </Suspense>
         :<GalgameHubView game={game} commit={commit} inspect={inspect}
+        train={()=>setPanel('train')}
         invite={()=>invite(game.selectedHeroineId)} lineup={lineup} schedule={()=>setPanel('schedule')}
-        openOpportunity={target=>target.kind==='manage'?openManagement(target.tab):openWorkshop(target.tab)}
+        openOpportunity={target=>{
+          if(target.kind==='draft')setPanel('draft')
+          else if(target.kind==='manage')openManagement(target.tab)
+          else openWorkshop(target.tab)
+        }}
         openEvent={()=>setPanel('event')} openMissions={()=>setPanel('missions')}/>}
       {report&&!panel&&!story&&!game.pendingRecruit&&<WeekReceipt key={report.year+'-'+report.week} report={report}
         expand={()=>setPanel('report')} dismiss={()=>setReport(undefined)}/>}
@@ -297,37 +315,43 @@ export default function App(){
         </button>
       </nav>
     </div>}
-    {game&&live&&<MatchBridge game={game} commit={commit}
-      live={live} sound={sound} update={updateMatch} leave={()=>setLive(undefined)}/>}
-    {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}
-      openAchievements={achievements} openDreamMatch={openDreamMatch} newlyUnlocked={graduationAwards} unlockedCount={achievementMeta.unlockedIds.length}/>}
-    {panel==='achievements'&&<AchievementsModal meta={achievementMeta} game={game} close={close}/>}
-    {panel==='save'&&<SaveLoadModal game={game} close={close} title={()=>title()} load={g=>begin(g,true)}/>}
-    {panel==='gallery'&&<GalleryModal close={close} memories={game?.youthAlbum??[]} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
-      ...[readAuto(),...listSaveSlots()].flatMap(s=>s?.unlockedCGs??[])]}/>}
-    {panel==='restart'&&pendingNew&&<Modal title="开始新生涯" close={close}>
-      <p>新生涯会替换现有自动存档，四个手动存档保持不变。</p>
-      <div className="row"><button onClick={close}>取消</button><button className="primary" onClick={()=>begin(pendingNew)}>确认开始</button></div>
-    </Modal>}
-    {play&&game&&hub&&(game.pendingRecruit?<PostMatchRecruitModal {...play}/>:story?
-      <VisualNovelModal {...play} {...story} close={()=>setStory(undefined)}/>:<>
-      {panel==='lineup'&&<PitchLineupBoard {...play} kickoff={kickoff} openWorkshop={openWorkshop}/>}
-      {panel==='roster'&&<RosterModal {...play} initialPlayerId={focusPlayer} openWorkshop={openWorkshop} openScouting={openScouting}/>}
-      {panel==='workshop'&&<WorkshopModal {...play} initialTab={workshopTab}/>}
-      {panel==='event'&&<CampusEventModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
-      {panel==='missions'&&<MissionBoardModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
-      {panel==='train'&&<TrainingModal {...play} openRoster={setTrainingPlayer}/>}
-      {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} openWorkshop={openWorkshop} openScouting={openScouting} close={()=>setTrainingPlayer(undefined)}/>}
-      {panel==='manage'&&<ManagementModal {...play} initialTab={manageTab} openRoster={()=>inspect()} openWorkshop={()=>openWorkshop('craft')} openMissions={()=>setPanel('missions')}/>}
-      {(panel==='schedule'||panel==='dream')&&<ScheduleModal {...play} lineup={lineup} openDreamMatch={openDreamMatch}/>}
-      {panel==='bonds'&&<HeroinesModal {...play} story={setStory} invite={invite}/>}
-      {panel==='gift'&&<Modal title="毕业纪念球" close={close}>
-        <p>{game.graduationChoice?'已送给'+heroines[game.graduationChoice].name:'还没有送出纪念球。'}本周结束后无法更改。</p>
-        <div className="row"><button onClick={()=>setPanel('bonds')}>查看羁绊</button><button className="primary" onClick={()=>nextWeek(true)}>进入毕业周</button></div>
+    <Suspense fallback={loading}>
+      {game&&live&&<MatchBridge game={game} commit={commit}
+        live={live} sound={sound} update={updateMatch} leave={()=>setLive(undefined)}/>}
+      {game&&scene==='graduation'&&<GraduationModal game={game} next={()=>title(true)} save={save} gallery={gallery} title={()=>title()}
+        openAchievements={achievements} openDreamMatch={openDreamMatch} newlyUnlocked={graduationAwards} unlockedCount={achievementMeta.unlockedIds.length}/>}
+    </Suspense>
+    <Suspense fallback={loading}>
+      {panel==='achievements'&&<AchievementsModal meta={achievementMeta} game={game} close={close}/>}
+      {panel==='save'&&<SaveLoadModal game={game} close={close} title={()=>title()} load={g=>begin(g,true)}/>}
+      {panel==='gallery'&&<GalleryModal close={close} memories={game?.youthAlbum??[]} unlocked={[...loadNgPlusMeta().unlockedCGs,...(game?.unlockedCGs??[]),
+        ...[readAuto(),...listSaveSlots()].flatMap(s=>s?.unlockedCGs??[])]}/>}
+      {panel==='restart'&&pendingNew&&<Modal title="开始新生涯" close={close}>
+        <p>新生涯会替换现有自动存档，四个手动存档保持不变。</p>
+        <div className="row"><button onClick={close}>取消</button><button className="primary" onClick={()=>begin(pendingNew)}>确认开始</button></div>
       </Modal>}
-    </>)}
-    {panel==='dream'&&game&&<DreamMatchModal game={game} initialTab={game.completed?'poster':'match'}
-      close={()=>setPanel(game.completed?undefined:'schedule')}/>}
+      {play&&game&&hub&&(game.pendingRecruit?<PostMatchRecruitModal {...play}/>:story?
+        <VisualNovelModal {...play} {...story} close={()=>setStory(undefined)}/>:<>
+        {panel==='lineup'&&<PitchLineupBoard {...play} kickoff={kickoff} openWorkshop={openWorkshop}/>}
+        {panel==='draft'&&game.pendingFreshmanDraft&&<FreshmanDraftModal {...play}/>}
+        {panel==='roster'&&<RosterModal {...play} initialPlayerId={focusPlayer} openWorkshop={openWorkshop} openScouting={openScouting}/>}
+        {panel==='workshop'&&<WorkshopModal {...play} initialTab={workshopTab}/>}
+        {panel==='event'&&<CampusEventModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
+        {panel==='missions'&&<MissionBoardModal {...play} openWorkshop={()=>openWorkshop('craft')}/>}
+        {panel==='train'&&<TrainingModal {...play} openRoster={setTrainingPlayer} openMinigame={()=>setPanel('minigame')}/>}
+        {panel==='minigame'&&<FreeKickMinigameModal {...play} close={()=>setPanel('train')}/>}
+        {panel==='train'&&trainingPlayer&&<RosterModal {...play} initialPlayerId={trainingPlayer} openWorkshop={openWorkshop} openScouting={openScouting} close={()=>setTrainingPlayer(undefined)}/>}
+        {panel==='manage'&&<ManagementModal {...play} initialTab={manageTab} openRoster={()=>inspect()} openWorkshop={()=>openWorkshop('craft')} openMissions={()=>setPanel('missions')}/>}
+        {(panel==='schedule'||panel==='dream')&&<ScheduleModal {...play} lineup={lineup} openDreamMatch={openDreamMatch}/>}
+        {panel==='bonds'&&<HeroinesModal {...play} story={setStory} invite={invite}/>}
+        {panel==='gift'&&<Modal title="毕业纪念球" close={close}>
+          <p>{game.graduationChoice?'已送给'+heroines[game.graduationChoice].name:'还没有送出纪念球。'}本周结束后无法更改。</p>
+          <div className="row"><button onClick={()=>setPanel('bonds')}>查看羁绊</button><button className="primary" onClick={()=>nextWeek(true)}>进入毕业周</button></div>
+        </Modal>}
+      </>)}
+      {panel==='dream'&&game&&<DreamMatchModal game={game} initialTab={game.completed?'poster':'match'}
+        close={()=>setPanel(game.completed?undefined:'schedule')}/>}
+    </Suspense>
     {panel==='report'&&game&&report&&<WeeklyReport game={game} report={report} inspect={inspect}
       jump={p=>p==='manage'?openManagement('ledger'):setPanel(p)}
       close={()=>{setReport(undefined);close()}}/>}

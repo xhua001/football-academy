@@ -6,6 +6,7 @@ import { getActiveRivalIntel } from './honorsEngine'
 import type { GameState } from './types'
 
 export type OpportunityTarget =
+  | { kind: 'draft'; tab?: never }
   | { kind: 'manage'; tab: 'camp' | 'cup' | 'scout' | 'fans' | 'honors' }
   | { kind: 'workshop'; tab: 'codex' }
 
@@ -20,6 +21,13 @@ export interface WeeklyOpportunity {
 export function scanWeeklyOpportunities(state: GameState): WeeklyOpportunity[] {
   if (state.completed) return []
   const opportunities: WeeklyOpportunity[] = []
+  const draft = state.pendingFreshmanDraft
+  if (draft) {
+    opportunities.push({
+      id: 'draft', label: `春季招新选秀会（第 ${draft.expiresWeek} 周截止，0 AP 8选4）`, badge: '春季选秀',
+      urgent: state.week === draft.expiresWeek, target: { kind: 'draft' },
+    })
+  }
   const camp = getActiveCampWindow(state)
   if (camp && !camp.completed) {
     opportunities.push({

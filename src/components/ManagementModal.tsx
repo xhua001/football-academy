@@ -6,6 +6,8 @@ import {consumables} from '../data/consumables'
 import {heroines} from '../data/heroines'
 import {activities,sponsors} from '../data/sponsors'
 import {detectActiveCombos} from '../engine/campusEngine'
+import {COACH_EXP_THRESHOLDS,coachLevelScale,coachWeeklyMorale,getCoachProgress} from '../engine/draftAndCoachEngine'
+import type {CoachProgress} from '../engine/types'
 import {canRecruitCoach,cancelSponsor,coachTerms,previewActivity,recruitCoach,renewSponsor,runActivity,
   selectCoach,signSponsor,sponsorPayout,sponsorSlots,weeklyBudget} from '../engine/managementEngine'
 import {evaluateMissions} from '../engine/missionEngine'
@@ -20,19 +22,22 @@ import {ScoutingPanel} from './ScoutingPanel'
 import {TrainingCampPanel} from './DevelopmentPanels'
 import {HonorsPanel} from './HonorsPanel'
 import {ClubCulturePanel} from './ClubCulturePanel'
+import {ClubIdentityPanel} from './ClubIdentityPanel'
 import {CareAndCupPanel} from './CareAndCupPanel'
 
-const tabs={ledger:'经营账本',camp:'特训合宿',cup:'交流杯与理疗',honors:'荣誉与情报',fans:'粉丝与名宿',scout:'球探特招',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
+const tabs={ledger:'经营账本',camp:'特训合宿',cup:'交流杯与理疗',honors:'荣誉与情报',fans:'粉丝与名宿',identity:'形象定制',scout:'球探特招',coach:'教练席',sponsor:'赞助商',club:'社团活动',shop:'道具商店'}
 export type ManagementTab=keyof typeof tabs
 const groups:{label:string;tabs:ManagementTab[]}[]=[
   {label:'日常经营',tabs:['ledger','sponsor','coach','shop']},
-  {label:'球队建设',tabs:['scout','camp','cup']},
+  {label:'声望与建队',tabs:['scout','camp','cup','identity']},
   {label:'校园生态',tabs:['club','fans','honors']},
 ]
 const specialties={...labels,expBonus:'训练经验',youthBonus:'高一高二成长'}
-function strengths(c:CoachDefinition){
-  const gains=Object.entries(c.trainingBonus).map(([k,v])=>specialties[k as keyof typeof specialties]+' +'+percent(v))
-  if(c.weeklyMorale)gains.push('每周士气 +'+c.weeklyMorale)
+function strengths(c:CoachDefinition,level:number){
+  const scale=coachLevelScale(level)
+  const gains=Object.entries(c.trainingBonus).map(([k,v])=>specialties[k as keyof typeof specialties]+' +'+Number((v*scale*100).toFixed(2))+'%')
+  const morale=coachWeeklyMorale(c,level)
+  if(morale)gains.push('每周士气合计 +'+morale)
   if(c.officialBonus)gains.push('正式赛战力 +'+percent(c.officialBonus))
   if(c.possessionBonus)gains.push('控球 +'+percent(c.possessionBonus))
   if(c.counterDefense)gains.push('反击防线 +'+percent(c.counterDefense))
@@ -41,6 +46,18 @@ function strengths(c:CoachDefinition){
   if(c.flexibleFormation)gains.push('灵活变阵')
   if(c.moraleAmplifier)gains.push('高士气增益强化')
   return gains.join(' · ')||'基础训练，无额外加成'
+}
+
+function CoachLevel({level,exp}:CoachProgress){
+  const start=COACH_EXP_THRESHOLDS[level-1]
+  const next=level===5?undefined:COACH_EXP_THRESHOLDS[level]
+  return <div className="coach-level">
+    <div><b>Lv.{level}</b><strong>×{coachLevelScale(level).toFixed(2)}</strong>
+      <span>EXP {exp}{next?' / '+next:' · 满级'}</span></div>
+    <progress aria-label="执教升级进度" max={next?next-start:1} value={next?exp-start:1}/>
+    {next&&<small>再获 {next-exp} EXP，执教加成升至 ×{coachLevelScale(level+1).toFixed(2)}</small>}
+    <small><span data-active={level>=3}>Lv.3 每周全队士气 +2</span> · <span data-active={level>=5}>Lv.5 关键时刻成功率 +2 个百分点</span></small>
+  </div>
 }
 function payout(s:typeof sponsors[number],level:number){
   if(!level)return '未签约'
@@ -124,9 +141,11 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
   function appoint(c:CoachDefinition,hired:boolean){
     if(!commit(s=>hired?selectCoach(s,c.id):recruitCoach(s,c.id)))return
     const {signingFee,monthlySalary}=coachTerms(g,c)
+    const progress=getCoachProgress(g,c.id)
     setNotice({title:'教练履新确认卡',body:<>
-      <h3>{c.name} · {c.title}</h3><p>{strengths(c)}</p>
-      <p>中场 · {c.halftimeTactic.name}　{c.halftimeTactic.description}</p>
+      <h3>{c.name} · {c.title}</h3><CoachLevel {...progress}/>
+      <p>{strengths(c,progress.level)}</p>
+      <p>中场 · {c.halftimeTactic.name}　基础效果 · {c.halftimeTactic.description}</p>
       <small>{hired?'免费切换':'已付签字费 '+cash(signingFee)+' · 1 AP'}　月薪 {cash(monthlySalary)} {coachDiscount}</small>
     </>})
   }
@@ -164,6 +183,7 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
     {tab==='cup'&&<CareAndCupPanel game={g} commit={commit}/>}
     {tab==='honors'&&<HonorsPanel game={g} commit={commit}/>}
     {tab==='fans'&&<ClubCulturePanel game={g} commit={commit}/>}
+    {tab==='identity'&&<ClubIdentityPanel game={g} commit={commit}/>}
     {tab==='ledger'&&<div className="stack">
       <div className="ledger-hero"><div>第 {g.week} 周 · 预计经营净结余<strong>{cash(net)}</strong></div>
         <div>预计收入<b>{cash(bill.income)}</b></div><div>设施维护<b>{cash(bill.upkeep)}</b></div>
@@ -190,13 +210,15 @@ export function ManagementModal({game:g,commit,close,openRoster,openWorkshop,ope
     </div>}
     {tab==='coach'&&<div className="cards coach-grid">{coaches.map(c=>{
       const active=g.activeCoachId===c.id,hired=g.hiredCoachIds.includes(c.id)
+      const progress=getCoachProgress(g,c.id)
       const {signingFee,monthlySalary}=coachTerms(g,c)
       return <article className={'card'+(active?' highlight':'')} key={c.id}>
         <div className="row"><ArtImage className="coach-face" sources={assetSources(v2Assets.coaches[c.id])}/>
           <div><h3>{c.name} {active&&'· 在任'}</h3><span className="badge">{c.tier?'T'+c.tier+' · ':''}{c.title}</span></div>
         </div>
-        <span>{strengths(c)}</span>
-        <small>中场 · {c.halftimeTactic.name}　{c.halftimeTactic.description}</small>
+        <CoachLevel {...progress}/>
+        <span>{strengths(c,progress.level)}</span>
+        <small>中场 · {c.halftimeTactic.name}　基础效果 · {c.halftimeTactic.description}</small>
         <small>{c.requiredReputation?'人气 '+g.reputation+' / '+c.requiredReputation:'初始开放'}
           {c.unlockTrophy==='city_cup'?' 或城市赛冠军':c.unlockTrophy?' 或全国赛四强':''}</small>
         <b>签字费 {cash(signingFee)} · 月薪 {cash(monthlySalary)} {coachDiscount}</b>

@@ -1,9 +1,12 @@
 import type { Player } from '../data/players'
+import { defaultClubIdentity, kitInk, type ClubKit } from '../data/clubIdentity'
 
 export type Motion = 'idle' | 'walk' | 'run' | 'dribble' | 'pass' | 'shoot' | 'dive' | 'cheer' | 'tackle'
 export type Athlete = {
   player: Player
   number: number
+  kit?: ClubKit
+  contrastColor?: string
   away?: boolean
   keeper?: boolean
   facing: number
@@ -38,6 +41,28 @@ function headSheet() {
 type Context = CanvasRenderingContext2D
 const ink = '#102239'
 const white = '#f6fdff'
+
+// Keep the familiar red and keeper colours unless the school wears a similar shirt.
+export function matchColors(home = defaultClubIdentity.homeKit) {
+  const used = [home.primary]
+  if (home.pattern !== 'solid') used.push(home.secondary)
+  function choose(...choices: string[]) {
+    const distance = (hex: string) => Math.min(...used.map(other => {
+      const a = parseInt(hex.slice(1), 16), b = parseInt(other.slice(1), 16)
+      return Math.hypot((a >> 16) - (b >> 16), (a >> 8 & 255) - (b >> 8 & 255), (a & 255) - (b & 255))
+    }))
+    const color = choices.find(c => distance(c) >= 120) ??
+      choices.reduce((a, b) => distance(a) > distance(b) ? a : b)
+    used.push(color)
+    return color
+  }
+  return {
+    away: choose('#e4334d', '#1254ce', '#111c35'),
+    homeKeeper: choose('#ffb724', '#00e6f5', '#fc4eb3'),
+    awayKeeper: choose('#9b64ed', '#c7fa33', '#262535'),
+  }
+}
+const baseColors = matchColors()
 const skinTones = ['#f7c596','#edb780','#f4c498','#ffcd9d','#f9cca0','#d99a65',
   '#f4bf8e','#ffca91','#f3c196','#d48a50','#f7bc89','#f5c697','#edb17e','#f7c89a',
   '#d78c58','#f9bb81','#f2bc8c','#edb981','#f6c18e','#f7c18c','#e29f6e','#c98150',
@@ -49,10 +74,12 @@ export function drawAthlete(c: Context, a: Athlete) {
   const progress = Math.max(0, Math.min(1, a.progress ?? 0))
   const index = faceIndex(player)
   const skin = skinTones[index]
-  const main = keeper ? away ? '#9b64ed' : '#ffb724' : away ? '#e4334d' : '#008a61'
-  const shade = keeper ? away ? '#502097' : '#de6114' : away ? '#971337' : '#035246'
-  const shorts = away ? '#202942' : '#fcffff'
-  const trim = away ? '#fbd357' : white
+  const kit = away || keeper ? undefined : a.kit ?? defaultClubIdentity.homeKit
+  const main = kit?.primary ?? a.contrastColor ??
+    (keeper ? away ? baseColors.awayKeeper : baseColors.homeKeeper : baseColors.away)
+  const shade = '#061a3666'
+  const shorts = kit?.shorts ?? (away ? '#202942' : '#fcffff')
+  const trim = kit?.secondary ?? (away ? '#fbd357' : white)
   const running = motion === 'run' || motion === 'dribble'
   const walk = motion === 'walk'
   const kick = motion === 'shoot' || motion === 'pass'
@@ -149,14 +176,25 @@ export function drawAthlete(c: Context, a: Athlete) {
   // One mirror for the full silhouette. Counter-mirror only the shirt number.
   arm(1)
   shape([-9,-11,-7,-15,6,-15,9,-11,9,0,6,2,-7,2,-9,0],main,ink,1.6)
+  if (kit?.pattern === 'stripes') {
+    for (const x of [-6,0,6]) line(x,-11,x,-1,3,trim)
+  } else if (kit?.pattern === 'sash') {
+    shape([-8*facing,-12,-5*facing,-14,8*facing,-3,8*facing,0,6*facing,1,-8*facing,-10],trim,ink,0)
+  } else if (kit?.pattern === 'hoops') {
+    for (const y of [-9,-3]) line(-7,y,7,y,2.6,trim)
+  }
   shape([-8,-10,-5,-6,-4,-1,5,1,-6,1,-8,0],shade,ink,0)
   shape([-8,-12,-6,-15,3,-12,7,-15,8,-12,3,-9],trim,ink,0)
   c.save()
-  c.translate(1.7,0)
+  c.translate(.7,0)
   c.scale(facing,1)
-  c.fillStyle=white
+  c.fillStyle=kitInk(main)
+  c.strokeStyle=c.fillStyle === '#ffffff' ? ink : white
+  c.lineWidth=2
   c.textAlign='center'
+  c.textBaseline='alphabetic'
   c.font='900 10px Arial'
+  c.strokeText?.(String(a.number),0,0)
   c.fillText(String(a.number),0,0)
   c.restore()
   arm(-1)

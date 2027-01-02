@@ -2,14 +2,22 @@
 
 一款中文校园足球经营养成游戏。用 **三年、156 周** 带领高中足球部从第一场练习赛走向全国赛，争取登上世界赛的舞台。球队战绩和校园羁绊共同决定你的毕业结局。
 
-## 下载 v1.9.1 · 质量修复与双端体验优化
+## 下载 v2.0.0 · 情感定制、春季选秀、射门微操与跨端升级
 
 | 平台 | 直接下载 | 开始游戏 |
 | --- | --- | --- |
-| Windows | [**下载 EXE · 39.37 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.1/FootballAcademy-v1.9.1-Windows.exe) | 关闭旧版后双击运行，无需解压 |
-| Android | [**下载 APK · 42.38 MiB**](https://github.com/xhua001/football-academy/releases/download/v1.9.1/FootballAcademy-v1.9.1-Android.apk) | 打开安装包直接覆盖更新，保留原应用存档 |
+| Windows | [**下载 EXE · 39.41 MiB**](https://github.com/xhua001/football-academy/releases/download/v2.0.0/FootballAcademy-v2.0.0-Windows.exe) | 关闭旧版后双击运行，无需解压 |
+| Android | [**下载 APK · 42.43 MiB**](https://github.com/xhua001/football-academy/releases/download/v2.0.0/FootballAcademy-v2.0.0-Android.apk) | 打开安装包直接覆盖更新，保留原应用存档 |
 
-[中文更新说明](https://github.com/xhua001/football-academy/releases/tag/v1.9.1) · [SHA-256 校验值](releases/SHA256SUMS-v1.9.1.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏) · [旧版 v1.9.0](https://github.com/xhua001/football-academy/releases/tag/v1.9.0) · [旧版 v1.8.0](https://github.com/xhua001/football-academy/releases/tag/v1.8.0)
+[中文更新说明](https://github.com/xhua001/football-academy/releases/tag/v2.0.0) · [SHA-256 校验值](releases/SHA256SUMS-v2.0.0.txt) · [升级与存档](#升级与存档) · [从源码启动游戏](#从源码启动游戏) · [旧版 v1.9.1](https://github.com/xhua001/football-academy/releases/tag/v1.9.1) · [旧版 v1.9.0](https://github.com/xhua001/football-academy/releases/tag/v1.9.0) · [旧版 v1.8.0](https://github.com/xhua001/football-academy/releases/tag/v1.8.0)
+
+## v2.0.0 五大方向重磅升级
+
+- **情感与个性深化**：新增 1–99 唯一球衣背号自定义与名宿墙背号传承（`+2` 专长属性 + 青春回忆相册留念）；6 大觉醒王牌必杀技 Cut-in 燃系横幅；每周赛前实时状态箭头（绝佳/良好/平稳/低迷）与每周 1 次 0 AP 更衣室谈话；高三学长毕业手写告别信永久入驻青春相册。
+- **校队视觉定制**：内置 10 套主/客场球衣预设、4 种球衣花纹（纯色/竖条纹/斜绶带/横环纹）与 8 款矢量队徽，全场景实时联动比赛小人、赛前布阵板、开局设定、部室「形象定制」与战报海报。
+- **春季招新选秀会 + 主教练成长**：高二/高三第 1–2 周开放 0 AP 非阻塞「春季招新选秀会」（8 选 4，保底 SR 潜力新秀，第 3 周自动过期不阻塞推进）；主教练新增 Lv.1–Lv.5 执教经验与等级倍率（最高 `×1.60`，Lv.3 额外周常士气、Lv.5 关键时刻 `+2%`）。
+- **射门靶心微操小游戏 + 林清夏 3 步软引导**：训练中心每周开放 1 次 0 AP 五球制 Canvas 2D 射门靶心加练（400+ 分额外触发主罚手射门永久突破）；高一前两周看板新增林清夏 3 步可跳过软引导与一次性新人鼓励礼包。
+- **跨端与工程打磨**：Android 10+ 接入原生 Capacitor MediaStore 插件，梦幻阵容与毕业海报一键直存系统相册（`Pictures/绿茵青春物语/`）；前端 20 个重型弹窗启用 `React.lazy` 懒加载分包，主包降至 384 kB；新增 `npm run build:android-apk` 一键签名脚本。
 
 ## v1.9.0 黄金留存三件套
 
@@ -113,11 +121,11 @@
 升级前请在旧版用空闲手动槽留一份存档，关闭旧版后再启动新版。原有探险通关数和首通记录继续保留。v1.1.0 已通关前三关的队伍可直接挑战第 4 关迷雾森林。旧档保留本周剩余 AP，下周恢复到 10 点。联赛积分继续保留，旧档缺少的个人数据从下一轮起统计。避免用旧版覆盖已升级的存档。
 
 - **Windows** 直接运行新版 EXE。此文件未做 Authenticode 签名。与旧 EXE 使用相同的浏览器资料目录和默认端口 41819。若存档未显示，请先确认旧版已关闭、端口未被占用，并沿用原浏览器。下方开发启动器默认使用另一个端口，存档分开保存。
-- **Android** v1.9.1 沿用历史同包名与调试签名证书（`versionCode 6` / `versionName 1.9.1`，Release 构建）。请直接覆盖安装，保留原应用数据。
+- **Android** v2.0.0 沿用历史同包名与调试签名证书（`versionCode 7` / `versionName 2.0.0`，Release 构建）。请直接覆盖安装，保留原应用数据。
 
 ## 从源码启动游戏
 
-从 [v1.9.1 标签](https://github.com/xhua001/football-academy/releases/tag/v1.9.1) 或 [main 分支](https://github.com/xhua001/football-academy/archive/refs/heads/main.zip) 下载完整源码（含四首音乐与重绘 CG）。
+从 [v2.0.0 标签](https://github.com/xhua001/football-academy/releases/tag/v2.0.0) 或 [main 分支](https://github.com/xhua001/football-academy/archive/refs/heads/main.zip) 下载完整源码（含四首音乐与重绘 CG）。
 
 解压后，确认已安装带 npm 的 Node.js 长期支持版。
 
@@ -133,6 +141,8 @@
 | `npx tsc --noEmit` | 检查 TypeScript 类型 |
 | `npm test` | 运行全部 Vitest 回归测试 |
 | `npm run build` | 检查类型并生成 `dist/` |
+| `npm run build:win-exe` | 构建 Windows 单文件 EXE |
+| `npm run build:android-apk` | 构建并签名 Android Release APK |
 
 ## 替换美术
 
